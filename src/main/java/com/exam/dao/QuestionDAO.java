@@ -1,0 +1,273 @@
+package com.exam.dao;
+
+import com.exam.model.Question;
+import com.exam.model.Answer;
+import com.exam.utils.DBContext;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class QuestionDAO {
+
+    public List<Question> getAllQuestions() {
+        List<Question> list = new ArrayList<>();
+        String sql = """
+                    SELECT q.*, s.subject_name, g.title as group_title
+                    FROM questions q
+                    JOIN subjects s ON q.subject_id = s.subject_id
+                    LEFT JOIN question_groups g ON q.group_id = g.group_id
+                    ORDER BY q.created_at DESC
+                """;
+        try (Connection conn = DBContext.getConnection();
+                Statement stmt = conn.createStatement();
+                ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                list.add(mapQuestion(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public List<Question> getQuestionsBySubject(int subjectId) {
+        List<Question> list = new ArrayList<>();
+        String sql = """
+                    SELECT q.*, s.subject_name, g.title as group_title
+                    FROM questions q
+                    JOIN subjects s ON q.subject_id = s.subject_id
+                    LEFT JOIN question_groups g ON q.group_id = g.group_id
+                    WHERE q.subject_id = ?
+                    ORDER BY q.created_at DESC
+                """;
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, subjectId);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                list.add(mapQuestion(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public List<Question> searchQuestions(String keyword, Integer subjectId, String level, String status) {
+        List<Question> list = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("""
+                    SELECT q.*, s.subject_name, g.title as group_title
+                    FROM questions q
+                    JOIN subjects s ON q.subject_id = s.subject_id
+                    LEFT JOIN question_groups g ON q.group_id = g.group_id
+                    WHERE 1=1
+                """);
+
+        List<Object> params = new ArrayList<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            sql.append(" AND (q.content LIKE ? OR q.tags LIKE ?)");
+            params.add("%" + keyword + "%");
+            params.add("%" + keyword + "%");
+        }
+        if (subjectId != null && subjectId > 0) {
+            sql.append(" AND q.subject_id = ?");
+            params.add(subjectId);
+        }
+        if (level != null && !level.isEmpty()) {
+            sql.append(" AND q.level = ?");
+            params.add(level);
+        }
+        if (status != null && !status.isEmpty()) {
+            sql.append(" AND q.status = ?");
+            params.add(status);
+        }
+        sql.append(" ORDER BY q.created_at DESC");
+
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                list.add(mapQuestion(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public Question getById(int id) {
+        String sql = """
+                    SELECT q.*, s.subject_name, g.title as group_title
+                    FROM questions q
+                    JOIN subjects s ON q.subject_id = s.subject_id
+                    LEFT JOIN question_groups g ON q.group_id = g.group_id
+                    WHERE q.question_id = ?
+                """;
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                Question q = mapQuestion(rs);
+                q.setAnswers(getAnswersByQuestion(id));
+                return q;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public int create(Question q) {
+        String sql = """
+                    INSERT INTO questions (subject_id, group_id, content, question_type, level,
+                        media_url, explanation, tags, points, status, created_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """;
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, q.getSubjectId());
+            if (q.getGroupId() != null)
+                ps.setInt(2, q.getGroupId());
+            else
+                ps.setNull(2, Types.INTEGER);
+            ps.setString(3, q.getContent());
+            ps.setString(4, q.getQuestionType() != null ? q.getQuestionType() : "SINGLE");
+            ps.setString(5, q.getLevel() != null ? q.getLevel() : "MEDIUM");
+            ps.setString(6, q.getMediaUrl());
+            ps.setString(7, q.getExplanation());
+            ps.setString(8, q.getTags());
+            ps.setDouble(9, q.getPoints() > 0 ? q.getPoints() : 1.0);
+            ps.setString(10, q.getStatus() != null ? q.getStatus() : "ACTIVE");
+            ps.setInt(11, q.getCreatedBy());
+
+            ps.executeUpdate();
+            ResultSet rs = ps.getGeneratedKeys();
+            if (rs.next())
+                return rs.getInt(1);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public boolean update(Question q) {
+        String sql = """
+                    UPDATE questions SET subject_id=?, group_id=?, content=?, question_type=?,
+                        level=?, media_url=?, explanation=?, tags=?, points=?, status=?
+                    WHERE question_id=?
+                """;
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, q.getSubjectId());
+            if (q.getGroupId() != null)
+                ps.setInt(2, q.getGroupId());
+            else
+                ps.setNull(2, Types.INTEGER);
+            ps.setString(3, q.getContent());
+            ps.setString(4, q.getQuestionType());
+            ps.setString(5, q.getLevel());
+            ps.setString(6, q.getMediaUrl());
+            ps.setString(7, q.getExplanation());
+            ps.setString(8, q.getTags());
+            ps.setDouble(9, q.getPoints());
+            ps.setString(10, q.getStatus());
+            ps.setInt(11, q.getQuestionId());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    public boolean delete(int id) {
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement("DELETE FROM questions WHERE question_id = ?")) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    // Answer methods
+    public List<Answer> getAnswersByQuestion(int questionId) {
+        List<Answer> list = new ArrayList<>();
+        String sql = "SELECT * FROM answers WHERE question_id = ? ORDER BY answer_order";
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, questionId);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                Answer a = new Answer();
+                a.setAnswerId(rs.getInt("answer_id"));
+                a.setQuestionId(rs.getInt("question_id"));
+                a.setContent(rs.getString("content"));
+                a.setContentType(rs.getString("content_type"));
+                a.setCorrect(rs.getBoolean("is_correct"));
+                a.setAnswerOrder(rs.getInt("answer_order"));
+                list.add(a);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public void saveAnswers(int questionId, List<Answer> answers) {
+        // Xóa đáp án cũ
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement("DELETE FROM answers WHERE question_id = ?")) {
+            ps.setInt(1, questionId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        // Thêm đáp án mới
+        String sql = "INSERT INTO answers (question_id, content, content_type, is_correct, answer_order) VALUES (?, ?, ?, ?, ?)";
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < answers.size(); i++) {
+                Answer a = answers.get(i);
+                ps.setInt(1, questionId);
+                ps.setString(2, a.getContent());
+                ps.setString(3, a.getContentType() != null ? a.getContentType() : "TEXT");
+                ps.setBoolean(4, a.isCorrect());
+                ps.setInt(5, i);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private Question mapQuestion(ResultSet rs) throws SQLException {
+        Question q = new Question();
+        q.setQuestionId(rs.getInt("question_id"));
+        q.setSubjectId(rs.getInt("subject_id"));
+        int groupId = rs.getInt("group_id");
+        q.setGroupId(rs.wasNull() ? null : groupId);
+        q.setContent(rs.getString("content"));
+        q.setQuestionType(rs.getString("question_type"));
+        q.setLevel(rs.getString("level"));
+        q.setMediaUrl(rs.getString("media_url"));
+        q.setExplanation(rs.getString("explanation"));
+        q.setTags(rs.getString("tags"));
+        q.setPoints(rs.getDouble("points"));
+        q.setUsageCount(rs.getInt("usage_count"));
+        q.setStatus(rs.getString("status"));
+        q.setCreatedAt(rs.getTimestamp("created_at"));
+        q.setSubjectName(rs.getString("subject_name"));
+        try {
+            q.setGroupTitle(rs.getString("group_title"));
+        } catch (Exception e) {
+        }
+        return q;
+    }
+}
