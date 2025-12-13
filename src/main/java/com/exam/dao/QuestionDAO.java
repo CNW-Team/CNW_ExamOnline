@@ -5,9 +5,33 @@ import com.exam.model.Answer;
 import com.exam.utils.DBContext;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class QuestionDAO {
+
+    public List<Answer> getAnswersByQuestionId(int questionId) {
+        List<Answer> list = new ArrayList<>();
+        String sql = "SELECT * FROM answers WHERE question_id = ? ORDER BY answer_order ASC";
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, questionId);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                Answer a = new Answer();
+                a.setAnswerId(rs.getInt("answer_id"));
+                a.setQuestionId(rs.getInt("question_id"));
+                a.setContent(rs.getString("content"));
+                a.setCorrect(rs.getBoolean("is_correct"));
+                a.setAnswerOrder(rs.getInt("answer_order"));
+                list.add(a);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
 
     public List<Question> getAllQuestions() {
         List<Question> list = new ArrayList<>();
@@ -245,6 +269,51 @@ public class QuestionDAO {
         } catch (SQLException e) {
             e.printStackTrace();
         }
+    }
+
+    public List<Question> getQuestionsByIds(List<Integer> ids) {
+        List<Question> list = new ArrayList<>();
+        if (ids == null || ids.isEmpty())
+            return list;
+
+        StringBuilder sql = new StringBuilder("""
+                    SELECT q.*, s.subject_name, g.title as group_title
+                    FROM questions q
+                    JOIN subjects s ON q.subject_id = s.subject_id
+                    LEFT JOIN question_groups g ON q.group_id = g.group_id
+                    WHERE q.question_id IN (
+                """);
+
+        for (int i = 0; i < ids.size(); i++) {
+            sql.append(i == 0 ? "?" : ", ?");
+        }
+        sql.append(")");
+
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < ids.size(); i++) {
+                ps.setInt(i + 1, ids.get(i));
+            }
+            ResultSet rs = ps.executeQuery();
+
+            // Map để sort lại theo đúng order của ids truyền vào (vì SQL IN ko giữ order)
+            Map<Integer, Question> qMap = new HashMap<>();
+            while (rs.next()) {
+                Question q = mapQuestion(rs);
+                q.setAnswers(getAnswersByQuestionId(q.getQuestionId())); // Lấy luôn answers
+                qMap.put(q.getQuestionId(), q);
+            }
+
+            // Reorder
+            for (Integer id : ids) {
+                if (qMap.containsKey(id)) {
+                    list.add(qMap.get(id));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
     }
 
     private Question mapQuestion(ResultSet rs) throws SQLException {

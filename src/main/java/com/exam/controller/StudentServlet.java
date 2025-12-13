@@ -1,292 +1,367 @@
 package com.exam.controller;
 
-import com.exam.dao.ClassDAO;
-import com.exam.dao.UserDAO;
-import com.exam.model.Classes;
+import com.exam.dao.ExamDAO;
+import com.exam.dao.QuestionDAO;
+import com.exam.dao.ResultDAO;
+import com.exam.dao.StudentAnswerDAO;
+import com.exam.model.Answer;
+import com.exam.model.Exam;
+import com.exam.model.Question;
+import com.exam.model.Result;
+import com.exam.model.StudentAnswer;
 import com.exam.model.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Servlet xử lý quản lý sinh viên
+ * Servlet xử lý Student Portal
  */
-@WebServlet("/admin/students")
+@WebServlet("/student/*")
 public class StudentServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    private UserDAO userDAO;
-    private ClassDAO classDAO;
+    private ExamDAO examDAO;
+    private ResultDAO resultDAO;
+    private QuestionDAO questionDAO;
+    private StudentAnswerDAO studentAnswerDAO;
 
     @Override
     public void init() throws ServletException {
-        userDAO = new UserDAO();
-        classDAO = new ClassDAO();
+        examDAO = new ExamDAO();
+        resultDAO = new ResultDAO();
+        questionDAO = new QuestionDAO();
+        studentAnswerDAO = new StudentAnswerDAO();
     }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-
-        if (request.getSession().getAttribute("currentUser") == null) {
-            response.sendRedirect(request.getContextPath() + "/index.jsp");
-            return;
-        }
-
-        String action = request.getParameter("action");
-        if (action == null)
-            action = "list";
-
-        switch (action) {
-            case "new":
-                showNewForm(request, response);
-                break;
-            case "edit":
-                showEditForm(request, response);
-                break;
-            case "delete":
-                deleteStudent(request, response);
-                break;
-            case "ban":
-                banStudent(request, response);
-                break;
-            case "unban":
-                unbanStudent(request, response);
-                break;
-            case "resetPassword":
-                resetPassword(request, response);
-                break;
-            case "list":
-            default:
-                listStudents(request, response);
-                break;
-        }
+        processRequest(request, response);
     }
-
+    
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-
-        request.setCharacterEncoding("UTF-8");
-
-        if (request.getSession().getAttribute("currentUser") == null) {
+        processRequest(request, response);
+    }
+    
+    private void processRequest(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        
+        HttpSession session = request.getSession();
+        User currentUser = (User) session.getAttribute("currentUser");
+        
+        if (currentUser == null) {
             response.sendRedirect(request.getContextPath() + "/index.jsp");
             return;
         }
-
-        String action = request.getParameter("action");
-
-        if ("create".equals(action)) {
-            createStudent(request, response);
-        } else if ("update".equals(action)) {
-            updateStudent(request, response);
-        }
-    }
-
-    private void listStudents(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-
-        String keyword = request.getParameter("keyword");
-        String classIdStr = request.getParameter("classId");
-        List<User> list;
-
-        if (classIdStr != null && !classIdStr.isEmpty()) {
-            int classId = Integer.parseInt(classIdStr);
-            list = userDAO.getStudentsByClass(classId);
-            Classes cls = classDAO.getById(classId);
-            request.setAttribute("selectedClass", cls);
-        } else if (keyword != null && !keyword.trim().isEmpty()) {
-            list = userDAO.searchStudents(keyword.trim());
-            request.setAttribute("keyword", keyword);
-        } else {
-            list = userDAO.getAllStudents();
-        }
-
-        // Lấy danh sách lớp để hiển thị filter
-        request.setAttribute("classList", classDAO.getActiveClasses());
-        request.setAttribute("students", list);
-        request.getRequestDispatcher("/admin/students/list.jsp").forward(request, response);
-    }
-
-    private void showNewForm(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        request.setAttribute("student", new User());
-        request.setAttribute("isEdit", false);
-        request.setAttribute("classList", classDAO.getActiveClasses());
-        request.getRequestDispatcher("/admin/students/form.jsp").forward(request, response);
-    }
-
-    private void showEditForm(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-
-        int id = Integer.parseInt(request.getParameter("id"));
-        User student = userDAO.getById(id);
-
-        if (student == null) {
-            request.getSession().setAttribute("errorMessage", "Không tìm thấy sinh viên!");
-            response.sendRedirect(request.getContextPath() + "/admin/students");
+        
+        if ("ADMIN".equals(currentUser.getRole())) {
+            response.sendRedirect(request.getContextPath() + "/admin/dashboard");
             return;
         }
 
-        request.setAttribute("student", student);
-        request.setAttribute("isEdit", true);
-        request.setAttribute("classList", classDAO.getActiveClasses());
-        request.getRequestDispatcher("/admin/students/form.jsp").forward(request, response);
-    }
+        String pathInfo = request.getPathInfo();
+        if (pathInfo == null || pathInfo.equals("/")) {
+            pathInfo = "/dashboard";
+        }
 
-    private void createStudent(HttpServletRequest request, HttpServletResponse response)
+        switch (pathInfo) {
+            case "/dashboard":
+                showDashboard(request, response, currentUser);
+                break;
+            case "/exams":
+                showExamList(request, response, currentUser);
+                break;
+            case "/history":
+                showExamHistory(request, response, currentUser);
+                break;
+            case "/exam/start":
+                showStartPage(request, response, currentUser);
+                break;
+            case "/exam/begin":
+                beginExam(request, response, currentUser);
+                break;
+            case "/exam/take":
+                takeExam(request, response, currentUser);
+                break;
+            case "/exam/save-answer":
+                saveAnswer(request, response, currentUser);
+                break;
+            case "/exam/submit":
+                submitExam(request, response, currentUser);
+                break;
+            case "/result":
+                showResult(request, response, currentUser);
+                break;
+            default:
+                showDashboard(request, response, currentUser);
+                break;
+        }
+    }
+    
+    // ... [showDashboard, showExamList, showExamHistory kept as is] ...
+    
+    private void showDashboard(HttpServletRequest request, HttpServletResponse response, User user)
             throws ServletException, IOException {
-
-        String studentCode = request.getParameter("studentCode").trim().toUpperCase();
-        String fullName = request.getParameter("fullName").trim();
-        String email = request.getParameter("email");
-        String phone = request.getParameter("phone");
-        String classIdStr = request.getParameter("classId");
-
-        // Kiểm tra mã SV đã tồn tại
-        if (userDAO.getByStudentCode(studentCode) != null) {
-            request.setAttribute("errorMessage", "Mã sinh viên đã tồn tại!");
-            request.setAttribute("student", createUserFromParams(request));
-            request.setAttribute("isEdit", false);
-            request.setAttribute("classList", classDAO.getActiveClasses());
-            request.getRequestDispatcher("/admin/students/form.jsp").forward(request, response);
-            return;
-        }
-
-        // Kiểm tra username (dùng mã SV làm username)
-        if (userDAO.getByUsername(studentCode) != null) {
-            request.setAttribute("errorMessage", "Tên đăng nhập đã tồn tại!");
-            request.setAttribute("student", createUserFromParams(request));
-            request.setAttribute("isEdit", false);
-            request.setAttribute("classList", classDAO.getActiveClasses());
-            request.getRequestDispatcher("/admin/students/form.jsp").forward(request, response);
-            return;
-        }
-
-        User student = new User();
-        student.setStudentCode(studentCode);
-        student.setUsername(studentCode); // Username = Mã SV
-        student.setPassword(studentCode); // Mật khẩu mặc định = Mã SV
-        student.setFullName(fullName);
-        student.setEmail(email);
-        student.setPhone(phone);
-        student.setRole("STUDENT");
-        student.setStatus("ACTIVE");
-        if (classIdStr != null && !classIdStr.isEmpty()) {
-            student.setClassId(Integer.parseInt(classIdStr));
-        }
-
-        if (userDAO.create(student) > 0) {
-            request.getSession().setAttribute("successMessage",
-                    "Thêm sinh viên thành công! Tài khoản: " + studentCode + " / Mật khẩu: " + studentCode);
-        } else {
-            request.getSession().setAttribute("errorMessage", "Thêm sinh viên thất bại!");
-        }
-
-        response.sendRedirect(request.getContextPath() + "/admin/students");
-    }
-
-    private void updateStudent(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-
-        int id = Integer.parseInt(request.getParameter("userId"));
-        String studentCode = request.getParameter("studentCode").trim().toUpperCase();
-        String fullName = request.getParameter("fullName").trim();
-        String email = request.getParameter("email");
-        String phone = request.getParameter("phone");
-        String classIdStr = request.getParameter("classId");
-        String status = request.getParameter("status");
-
-        // Kiểm tra mã SV đã tồn tại (với user khác)
-        User existing = userDAO.getByStudentCode(studentCode);
-        if (existing != null && existing.getUserId() != id) {
-            request.setAttribute("errorMessage", "Mã sinh viên đã tồn tại!");
-            request.setAttribute("student", createUserFromParams(request));
-            request.setAttribute("isEdit", true);
-            request.setAttribute("classList", classDAO.getActiveClasses());
-            request.getRequestDispatcher("/admin/students/form.jsp").forward(request, response);
-            return;
-        }
-
-        User student = new User();
-        student.setUserId(id);
-        student.setStudentCode(studentCode);
-        student.setFullName(fullName);
-        student.setEmail(email);
-        student.setPhone(phone);
-        student.setStatus(status);
-        if (classIdStr != null && !classIdStr.isEmpty()) {
-            student.setClassId(Integer.parseInt(classIdStr));
-        }
-
-        if (userDAO.update(student)) {
-            request.getSession().setAttribute("successMessage", "Cập nhật sinh viên thành công!");
-        } else {
-            request.getSession().setAttribute("errorMessage", "Cập nhật sinh viên thất bại!");
-        }
-
-        response.sendRedirect(request.getContextPath() + "/admin/students");
-    }
-
-    private void deleteStudent(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        if (userDAO.delete(id)) {
-            request.getSession().setAttribute("successMessage", "Xóa sinh viên thành công!");
-        } else {
-            request.getSession().setAttribute("errorMessage", "Xóa sinh viên thất bại!");
-        }
-        response.sendRedirect(request.getContextPath() + "/admin/students");
-    }
-
-    private void banStudent(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        if (userDAO.updateStatus(id, "BANNED")) {
-            request.getSession().setAttribute("successMessage", "Đã khóa tài khoản sinh viên!");
-        }
-        response.sendRedirect(request.getContextPath() + "/admin/students");
-    }
-
-    private void unbanStudent(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        if (userDAO.updateStatus(id, "ACTIVE")) {
-            request.getSession().setAttribute("successMessage", "Đã mở khóa tài khoản sinh viên!");
-        }
-        response.sendRedirect(request.getContextPath() + "/admin/students");
-    }
-
-    private void resetPassword(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        int id = Integer.parseInt(request.getParameter("id"));
-        User student = userDAO.getById(id);
-        if (student != null) {
-            // Reset về mã SV
-            if (userDAO.changePassword(id, student.getStudentCode())) {
-                request.getSession().setAttribute("successMessage",
-                        "Đã reset mật khẩu về mã sinh viên: " + student.getStudentCode());
+        int userId = user.getUserId();
+        int classId = user.getClassId();
+        List<Exam> allExams = examDAO.getExamsForStudent(classId);
+        List<Exam> availableExams = new ArrayList<>();
+        int openCount = 0;
+        int upcomingCount = 0;
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+        for (Exam exam : allExams) {
+            String status = getExamStatus(exam, now);
+            exam.setExamStatus(status);
+            if ("OPEN".equals(status)) {
+                openCount++;
+                availableExams.add(exam);
+            } else if ("UPCOMING".equals(status)) {
+                upcomingCount++;
+                availableExams.add(exam);
             }
         }
-        response.sendRedirect(request.getContextPath() + "/admin/students");
+        int completedCount = resultDAO.countCompletedExams(userId);
+        List<Result> examHistory = resultDAO.getResultsByUser(userId);
+        request.setAttribute("availableExams", availableExams);
+        request.setAttribute("examHistory", examHistory);
+        request.setAttribute("openExams", openCount);
+        request.setAttribute("upcomingExams", upcomingCount);
+        request.setAttribute("completedExams", completedCount);
+        request.getRequestDispatcher("/WEB-INF/student/dashboard.jsp").forward(request, response);
+    }
+    
+    private void showExamList(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        int classId = user.getClassId();
+        List<Exam> exams = examDAO.getExamsForStudent(classId);
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+        for (Exam exam : exams) {
+            exam.setExamStatus(getExamStatus(exam, now));
+        }
+        request.setAttribute("exams", exams);
+        request.getRequestDispatcher("/WEB-INF/student/exams.jsp").forward(request, response);
     }
 
-    private User createUserFromParams(HttpServletRequest request) {
-        User u = new User();
-        String idStr = request.getParameter("userId");
-        if (idStr != null && !idStr.isEmpty()) {
-            u.setUserId(Integer.parseInt(idStr));
+    private void showExamHistory(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        List<Result> results = resultDAO.getResultsByUser(user.getUserId());
+        request.setAttribute("results", results);
+        request.getRequestDispatcher("/WEB-INF/student/history.jsp").forward(request, response);
+    }
+
+    private void showStartPage(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        String examIdStr = request.getParameter("id");
+        if (examIdStr == null || examIdStr.isEmpty()) {
+            response.sendRedirect(request.getContextPath() + "/student/dashboard");
+            return;
         }
-        u.setStudentCode(request.getParameter("studentCode"));
-        u.setFullName(request.getParameter("fullName"));
-        u.setEmail(request.getParameter("email"));
-        u.setPhone(request.getParameter("phone"));
-        String classIdStr = request.getParameter("classId");
-        if (classIdStr != null && !classIdStr.isEmpty()) {
-            u.setClassId(Integer.parseInt(classIdStr));
+        int examId = Integer.parseInt(examIdStr);
+        Exam exam = examDAO.getById(examId);
+        if (exam == null) {
+            response.sendRedirect(request.getContextPath() + "/student/dashboard");
+            return;
         }
-        u.setStatus(request.getParameter("status"));
-        return u;
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+        if (!"OPEN".equals(getExamStatus(exam, now))) {
+             response.sendRedirect(request.getContextPath() + "/student/dashboard");
+             return;
+        }
+        // Check attempts
+        int attempts = resultDAO.countAttempts(user.getUserId(), examId);
+        if (attempts >= exam.getMaxAttempts()) {
+             response.sendRedirect(request.getContextPath() + "/student/dashboard");
+             return;
+        }
+        // Check ongoing
+        Result ongoingObs = resultDAO.getOngoingResult(user.getUserId(), examId);
+        if (ongoingObs != null) {
+            response.sendRedirect(request.getContextPath() + "/student/exam/take?resultId=" + ongoingObs.getResultId());
+            return;
+        }
+        
+        request.setAttribute("exam", exam);
+        request.getRequestDispatcher("/WEB-INF/student/exam-start.jsp").forward(request, response);
+    }
+    
+    private void beginExam(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        int examId = Integer.parseInt(request.getParameter("examId"));
+        Exam exam = examDAO.getById(examId);
+        
+        // Double check eligibility
+        if (resultDAO.countAttempts(user.getUserId(), examId) >= exam.getMaxAttempts()) {
+            response.sendRedirect(request.getContextPath() + "/student/dashboard");
+            return;
+        }
+        
+        // Create Result
+        Result result = new Result();
+        result.setExamId(examId);
+        result.setUserId(user.getUserId());
+        result.setTotalQuestions(exam.getTotalQuestions());
+        result.setStartTime(new Timestamp(System.currentTimeMillis()));
+        
+        int resultId = resultDAO.create(result);
+        
+        // Init questions (Randomly from Subject)
+        studentAnswerDAO.initExamQuestions(resultId, exam.getSubjectId(), exam.getTotalQuestions());
+        
+        response.sendRedirect(request.getContextPath() + "/student/exam/take?resultId=" + resultId);
+    }
+    
+    private void takeExam(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        String rIdStr = request.getParameter("resultId");
+        if(rIdStr == null) {
+             response.sendRedirect(request.getContextPath() + "/student/dashboard");
+             return;
+        }
+        int resultId = Integer.parseInt(rIdStr);
+        Result result = resultDAO.getById(resultId);
+        
+        if (result == null || result.getUserId() != user.getUserId() || !"IN_PROGRESS".equals(result.getStatus())) {
+             response.sendRedirect(request.getContextPath() + "/student/dashboard");
+             return;
+        }
+        
+        Exam exam = examDAO.getById(result.getExamId());
+        
+        // Check time leftover
+        long now = System.currentTimeMillis();
+        long start = result.getStartTime().getTime();
+        long durationMs = exam.getDuration() * 60 * 1000;
+        long end = start + durationMs;
+        long leftover = end - now;
+        
+        if (leftover <= 0) {
+            // Auto submit
+            submitExam(request, response, user);
+            return;
+        }
+        
+        // Load questions
+        List<Integer> qIds = studentAnswerDAO.getQuestionIdsForResult(resultId);
+        List<Question> questions = questionDAO.getQuestionsByIds(qIds);
+        
+        // Load saved answers
+        Map<Integer, List<Integer>> savedAnswers = studentAnswerDAO.getStudentAnswers(resultId);
+        
+        request.setAttribute("result", result);
+        request.setAttribute("exam", exam);
+        request.setAttribute("questions", questions);
+        request.setAttribute("savedAnswers", savedAnswers);
+        request.setAttribute("timeLeft", leftover / 1000); // seconds
+        
+        request.getRequestDispatcher("/WEB-INF/student/exam-take.jsp").forward(request, response);
+    }
+    
+    private void saveAnswer(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        int resultId = Integer.parseInt(request.getParameter("resultId"));
+        int questionId = Integer.parseInt(request.getParameter("questionId"));
+        // Check owner
+        Result r = resultDAO.getById(resultId);
+        if (r == null || r.getUserId() != user.getUserId()) return;
+        
+        // Clear old answer for this question
+        studentAnswerDAO.deleteAnswers(resultId, questionId);
+        
+        String[] answerIds = request.getParameterValues("answerId");
+        if (answerIds != null) {
+            for (String aId : answerIds) {
+                StudentAnswer sa = new StudentAnswer(resultId, questionId, Integer.parseInt(aId));
+                studentAnswerDAO.addAnswer(sa);
+            }
+        }
+        response.setStatus(200);
+    }
+    
+    private void submitExam(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        int resultId = Integer.parseInt(request.getParameter("resultId"));
+        Result result = resultDAO.getById(resultId);
+        if (result == null || result.getUserId() != user.getUserId()) return;
+        
+        if ("SUBMITTED".equals(result.getStatus())) {
+            response.sendRedirect(request.getContextPath() + "/student/result?id=" + resultId);
+            return;
+        }
+        
+        Exam exam = examDAO.getById(result.getExamId());
+        
+        // Calculate Score
+        List<Integer> qIds = studentAnswerDAO.getQuestionIdsForResult(resultId);
+        List<Question> questions = questionDAO.getQuestionsByIds(qIds);
+        Map<Integer, List<Integer>> studentChoiceMap = studentAnswerDAO.getStudentAnswers(resultId);
+        
+        double totalScore = 0;
+        int correctCount = 0;
+        
+        for (Question q : questions) {
+            List<Answer> correctAnswers = new ArrayList<>();
+            for (Answer a : q.getAnswers()) {
+                if (a.isCorrect()) correctAnswers.add(a);
+            }
+            
+            List<Integer> selectedIds = studentChoiceMap.getOrDefault(q.getQuestionId(), new ArrayList<>());
+            
+            // Logic chấm điểm (Simplified: Đúng hết mới được điểm)
+            // Hoặc từng câu đúng. Ở đây làm simple: Match exact set of correct answers
+            boolean isCorrect = false;
+            if (correctAnswers.size() == selectedIds.size()) {
+                List<Integer> correctIds = new ArrayList<>();
+                for(Answer a : correctAnswers) correctIds.add(a.getAnswerId());
+                
+                if (correctIds.containsAll(selectedIds)) {
+                    isCorrect = true;
+                }
+            }
+            
+            if (isCorrect) {
+                totalScore += q.getPoints();
+                correctCount++;
+            }
+        }
+        
+        // Finalize
+        boolean isPassed = totalScore >= exam.getPassScore();
+        Timestamp submitTime = new Timestamp(System.currentTimeMillis());
+        int timeSpent = (int) ((submitTime.getTime() - result.getStartTime().getTime()) / 1000 / 60);
+        
+        resultDAO.updateSubmission(resultId, (float)totalScore, correctCount, isPassed, submitTime, timeSpent);
+        
+        response.sendRedirect(request.getContextPath() + "/student/result?id=" + resultId);
+    }
+
+    private void showResult(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        String resultIdStr = request.getParameter("id");
+        if (resultIdStr == null || resultIdStr.isEmpty()) {
+            response.sendRedirect(request.getContextPath() + "/student/history");
+            return;
+        }
+        int resultId = Integer.parseInt(resultIdStr);
+        Result result = resultDAO.getById(resultId);
+        if (result == null || result.getUserId() != user.getUserId()) {
+            response.sendRedirect(request.getContextPath() + "/student/history");
+            return;
+        }
+        request.setAttribute("result", result);
+        request.getRequestDispatcher("/WEB-INF/student/result.jsp").forward(request, response);
+    }
+
+    private String getExamStatus(Exam exam, Timestamp now) {
+        if (!"PUBLISHED".equals(exam.getStatus())) return "CLOSED";
+        if (exam.getStartTime() != null && now.before(exam.getStartTime())) return "UPCOMING";
+        if (exam.getEndTime() != null && now.after(exam.getEndTime())) return "CLOSED";
+        return "OPEN";
     }
 }

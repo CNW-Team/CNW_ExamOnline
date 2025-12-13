@@ -1,7 +1,9 @@
 package com.exam.controller;
 
 import com.exam.dao.ClassDAO;
+import com.exam.dao.UserDAO;
 import com.exam.model.Classes;
+import com.exam.model.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
@@ -15,10 +17,12 @@ import java.util.List;
 public class ClassServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private ClassDAO classDAO;
+    private UserDAO userDAO;
 
     @Override
     public void init() throws ServletException {
         classDAO = new ClassDAO();
+        userDAO = new UserDAO();
     }
 
     @Override
@@ -40,6 +44,9 @@ public class ClassServlet extends HttpServlet {
                 break;
             case "edit":
                 showEditForm(request, response);
+                break;
+            case "view":
+                viewClassDetails(request, response);
                 break;
             case "delete":
                 deleteClass(request, response);
@@ -92,6 +99,7 @@ public class ClassServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setAttribute("classObj", new Classes());
         request.setAttribute("isEdit", false);
+        request.setAttribute("departments", classDAO.getDepartments());
         request.getRequestDispatcher("/admin/classes/form.jsp").forward(request, response);
     }
 
@@ -109,6 +117,7 @@ public class ClassServlet extends HttpServlet {
 
         request.setAttribute("classObj", cls);
         request.setAttribute("isEdit", true);
+        request.setAttribute("departments", classDAO.getDepartments());
         request.getRequestDispatcher("/admin/classes/form.jsp").forward(request, response);
     }
 
@@ -222,5 +231,23 @@ public class ClassServlet extends HttpServlet {
         }
         c.setStatus(request.getParameter("status"));
         return c;
+    }
+
+    private void viewClassDetails(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        int id = Integer.parseInt(request.getParameter("id"));
+        Classes cls = classDAO.getById(id);
+
+        if (cls == null) {
+            request.getSession().setAttribute("errorMessage", "Không tìm thấy lớp học!");
+            response.sendRedirect(request.getContextPath() + "/admin/classes");
+            return;
+        }
+
+        List<User> students = userDAO.getStudentsByClass(id);
+
+        request.setAttribute("classObj", cls);
+        request.setAttribute("students", students);
+        request.getRequestDispatcher("/admin/classes/view.jsp").forward(request, response);
     }
 }

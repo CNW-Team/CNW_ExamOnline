@@ -29,59 +29,43 @@
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <a href="${pageContext.request.contextPath}/admin/dashboard" class="sidebar-logo">
-                    <i data-lucide="graduation-cap"></i>
+                    <div class="logo-icon">A</div>
                     <div>
-                        <div>ExamOnline</div>
-                        <span>Admin Panel</span>
+                        <div class="font-bold">Admin Portal</div>
+                        <span class="text-xs opacity-75">System Management</span>
                     </div>
                 </a>
             </div>
 
             <nav class="sidebar-nav">
                 <a href="${pageContext.request.contextPath}/admin/dashboard" class="nav-item active">
-                    <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
+                    <span class="nav-icon"><i data-lucide="layout-grid"></i></span>
                     Dashboard
                 </a>
 
-                <div class="nav-section-title">Quản lý Đào tạo</div>
+                <a href="${pageContext.request.contextPath}/admin/questions" class="nav-item">
+                    <span class="nav-icon"><i data-lucide="database"></i></span>
+                    Ngân hàng câu hỏi
+                </a>
 
-                <a href="${pageContext.request.contextPath}/admin/subjects" class="nav-item">
-                    <span class="nav-icon"><i data-lucide="book-open"></i></span>
-                    Môn học
+                <a href="${pageContext.request.contextPath}/admin/exams" class="nav-item">
+                    <span class="nav-icon"><i data-lucide="file-text"></i></span>
+                    Quản lý đề thi
                 </a>
 
                 <a href="${pageContext.request.contextPath}/admin/classes" class="nav-item">
                     <span class="nav-icon"><i data-lucide="users"></i></span>
-                    Lớp học
-                </a>
-
-                <a href="${pageContext.request.contextPath}/admin/students" class="nav-item">
-                    <span class="nav-icon"><i data-lucide="user-check"></i></span>
-                    Sinh viên
-                </a>
-
-                <div class="nav-section-title">Ngân hàng Câu hỏi</div>
-
-                <a href="${pageContext.request.contextPath}/admin/questions" class="nav-item">
-                    <span class="nav-icon"><i data-lucide="help-circle"></i></span>
-                    Câu hỏi
-                </a>
-
-                <div class="nav-section-title">Tổ chức Thi</div>
-
-                <a href="${pageContext.request.contextPath}/admin/exams" class="nav-item">
-                    <span class="nav-icon"><i data-lucide="file-text"></i></span>
-                    Đề thi
+                    Quản lý lớp/SV
                 </a>
 
                 <a href="${pageContext.request.contextPath}/admin/results" class="nav-item">
-                    <span class="nav-icon"><i data-lucide="bar-chart-2"></i></span>
-                    Kết quả thi
+                    <span class="nav-icon"><i data-lucide="bar-chart-3"></i></span>
+                    Báo cáo
                 </a>
             </nav>
 
-            <div class="p-4 border-t" style="border-color: rgba(255,255,255,0.1);">
-                <a href="${pageContext.request.contextPath}/logout" class="nav-item" style="color: #ff6b6b;">
+            <div class="sidebar-footer">
+                <a href="${pageContext.request.contextPath}/logout" class="nav-item logout-item">
                     <span class="nav-icon"><i data-lucide="log-out"></i></span>
                     Đăng xuất
                 </a>

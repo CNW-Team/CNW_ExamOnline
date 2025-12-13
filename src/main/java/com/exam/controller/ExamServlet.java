@@ -1,0 +1,158 @@
+package com.exam.controller;
+
+import com.exam.dao.ExamDAO;
+import com.exam.dao.SubjectDAO;
+import com.exam.dao.ClassDAO;
+import com.exam.model.Exam;
+import com.exam.model.User;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+
+@WebServlet("/admin/exams")
+public class ExamServlet extends HttpServlet {
+    private ExamDAO examDAO = new ExamDAO();
+    private SubjectDAO subjectDAO = new SubjectDAO();
+    private ClassDAO classDAO = new ClassDAO();
+    
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        String action = request.getParameter("action");
+        if (action == null) action = "list";
+        
+        switch (action) {
+            case "new":
+                showForm(request, response, null);
+                break;
+            case "edit":
+                int editId = Integer.parseInt(request.getParameter("id"));
+                showForm(request, response, examDAO.getById(editId));
+                break;
+            case "delete":
+                int deleteId = Integer.parseInt(request.getParameter("id"));
+                examDAO.delete(deleteId);
+                request.getSession().setAttribute("successMessage", "Đã xóa đề thi!");
+                response.sendRedirect(request.getContextPath() + "/admin/exams");
+                break;
+            case "publish":
+                examDAO.updateStatus(Integer.parseInt(request.getParameter("id")), "PUBLISHED");
+                request.getSession().setAttribute("successMessage", "Đã công bố đề thi!");
+                response.sendRedirect(request.getContextPath() + "/admin/exams");
+                break;
+            case "close":
+                examDAO.updateStatus(Integer.parseInt(request.getParameter("id")), "CLOSED");
+                request.getSession().setAttribute("successMessage", "Đã đóng đề thi!");
+                response.sendRedirect(request.getContextPath() + "/admin/exams");
+                break;
+            default:
+                listExams(request, response);
+        }
+    }
+    
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
+        String action = request.getParameter("action");
+        
+        if ("create".equals(action) || "update".equals(action)) {
+            Exam e = new Exam();
+            if ("update".equals(action)) {
+                e.setExamId(Integer.parseInt(request.getParameter("examId")));
+            }
+            e.setExamCode(request.getParameter("examCode").toUpperCase());
+            e.setTitle(request.getParameter("title"));
+            e.setSubjectId(Integer.parseInt(request.getParameter("subjectId")));
+            e.setDescription(request.getParameter("description"));
+            e.setInstructions(request.getParameter("instructions"));
+            e.setDuration(Integer.parseInt(request.getParameter("duration")));
+            
+            String totalQ = request.getParameter("totalQuestions");
+            e.setTotalQuestions(totalQ != null && !totalQ.isEmpty() ? Integer.parseInt(totalQ) : 0);
+            String totalP = request.getParameter("totalPoints");
+            e.setTotalPoints(totalP != null && !totalP.isEmpty() ? Float.parseFloat(totalP) : 10.0f);
+            String passS = request.getParameter("passScore");
+            e.setPassScore(passS != null && !passS.isEmpty() ? Float.parseFloat(passS) : 5.0f);
+            String maxA = request.getParameter("maxAttempts");
+            e.setMaxAttempts(maxA != null && !maxA.isEmpty() ? Integer.parseInt(maxA) : 1);
+            
+            // Parse datetime
+            String startTime = request.getParameter("startTime");
+            String endTime = request.getParameter("endTime");
+            e.setStartTime(Timestamp.valueOf(startTime.replace("T", " ") + ":00"));
+            e.setEndTime(Timestamp.valueOf(endTime.replace("T", " ") + ":00"));
+            
+            e.setShuffleQuestions("on".equals(request.getParameter("shuffleQuestions")));
+            e.setShuffleAnswers("on".equals(request.getParameter("shuffleAnswers")));
+            e.setShowResultImmediately("on".equals(request.getParameter("showResultImmediately")));
+            e.setShowCorrectAnswers("on".equals(request.getParameter("showCorrectAnswers")));
+            e.setAllowReview("on".equals(request.getParameter("allowReview")));
+            e.setStatus(request.getParameter("status"));
+            
+            User user = (User) request.getSession().getAttribute("currentUser");
+            e.setCreatedBy(user.getUserId());
+            
+            int examId;
+            if ("create".equals(action)) {
+                examId = examDAO.create(e);
+                request.getSession().setAttribute("successMessage", "Thêm đề thi thành công!");
+            } else {
+                examId = e.getExamId();
+                examDAO.update(e);
+                request.getSession().setAttribute("successMessage", "Cập nhật đề thi thành công!");
+            }
+            
+            // Save class assignments
+            String[] classIds = request.getParameterValues("classIds");
+            List<Integer> classIdList = new ArrayList<>();
+            if (classIds != null) {
+                for (String id : classIds) {
+                    classIdList.add(Integer.parseInt(id));
+                }
+            }
+            examDAO.saveExamClasses(examId, classIdList);
+            
+            response.sendRedirect(request.getContextPath() + "/admin/exams");
+        }
+    }
+    
+    private void listExams(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        String keyword = request.getParameter("keyword");
+        String subjectIdStr = request.getParameter("subjectId");
+        String status = request.getParameter("status");
+        
+        Integer subjectId = subjectIdStr != null && !subjectIdStr.isEmpty() ? Integer.parseInt(subjectIdStr) : null;
+        
+        List<Exam> exams;
+        if (keyword != null || subjectId != null || status != null) {
+            exams = examDAO.searchExams(keyword, subjectId, status);
+        } else {
+            exams = examDAO.getAllExams();
+        }
+        
+        request.setAttribute("exams", exams);
+        request.setAttribute("subjects", subjectDAO.getAllSubjects());
+        
+        request.getRequestDispatcher("/admin/exams/list.jsp").forward(request, response);
+    }
+    
+    private void showForm(HttpServletRequest request, HttpServletResponse response, Exam exam) 
+            throws ServletException, IOException {
+        request.setAttribute("exam", exam);
+        request.setAttribute("subjects", subjectDAO.getAllSubjects());
+        request.setAttribute("classes", classDAO.getActiveClasses());
+        if (exam != null) {
+            request.setAttribute("selectedClasses", examDAO.getExamClasses(exam.getExamId()));
+        }
+        request.setAttribute("isEdit", exam != null);
+        request.getRequestDispatcher("/admin/exams/form.jsp").forward(request, response);
+    }
+}

@@ -226,4 +226,22 @@ public class ClassDAO {
         c.setCreatedAt(rs.getTimestamp("created_at"));
         return c;
     }
+    
+    /**
+     * Lấy danh sách khoa (distinct) để làm dropdown
+     */
+    public List<String> getDepartments() {
+        List<String> list = new ArrayList<>();
+        String sql = "SELECT DISTINCT department FROM classes WHERE department IS NOT NULL AND department != '' ORDER BY department";
+        try (Connection conn = DBContext.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                list.add(rs.getString("department"));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
 }
