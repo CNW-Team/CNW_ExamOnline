@@ -4,6 +4,7 @@ com/exam/model/Question.class
 com/exam/model/Classes.class
 com/exam/dao/QuestionDAO.class
 com/exam/utils/DBContext.class
+com/exam/controller/QuestionGroupServlet.class
 com/exam/controller/LoginServlet.class
 com/exam/dao/ExamDAO.class
 com/exam/dao/StudentAnswerDAO.class
@@ -14,14 +15,18 @@ com/exam/controller/ResultServlet.class
 com/exam/model/Subject.class
 com/exam/model/Exam.class
 com/exam/dao/ResultDAO.class
+com/exam/controller/AdminStudentServlet.class
 com/exam/model/Result.class
 com/exam/controller/DashboardServlet.class
 com/exam/model/StudentAnswer.class
+com/exam/listener/DatabaseInitializer.class
 com/exam/dao/UserDAO.class
 com/exam/model/QuestionGroup.class
 com/exam/controller/ClassServlet.class
 com/exam/controller/QuestionServlet.class
+com/exam/dao/QuestionGroupDAO.class
 com/exam/controller/SubjectServlet.class
 com/exam/dao/SubjectDAO.class
 com/exam/dao/DashboardDAO.class
+com/exam/utils/DBMigration.class
 com/exam/dao/ClassDAO.class

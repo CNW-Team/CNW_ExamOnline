@@ -268,20 +268,48 @@ public class UserDAO {
      * Tìm kiếm sinh viên
      */
     public List<User> searchStudents(String keyword) {
+        return searchStudents(keyword, null);
+    }
+
+    /**
+     * Tìm kiếm sinh viên với filter classId
+     */
+    public List<User> searchStudents(String keyword, Integer classId) {
         List<User> list = new ArrayList<>();
-        String sql = """
+        StringBuilder sql = new StringBuilder("""
                     SELECT u.*, c.class_name
                     FROM users u
                     LEFT JOIN classes c ON u.class_id = c.class_id
-                    WHERE u.role = 'STUDENT' AND (u.student_code LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)
-                    ORDER BY u.full_name
-                """;
-        try (Connection conn = DBContext.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
+                    WHERE u.role = 'STUDENT'
+                """);
+
+        List<Object> params = new ArrayList<>();
+
+        if (keyword != null && !keyword.isEmpty()) {
+            sql.append(" AND (u.student_code LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)");
             String pattern = "%" + keyword + "%";
-            ps.setString(1, pattern);
-            ps.setString(2, pattern);
-            ps.setString(3, pattern);
+            params.add(pattern);
+            params.add(pattern);
+            params.add(pattern);
+        }
+
+        if (classId != null) {
+            sql.append(" AND u.class_id = ?");
+            params.add(classId);
+        }
+
+        sql.append(" ORDER BY u.full_name");
+
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                Object param = params.get(i);
+                if (param instanceof String) {
+                    ps.setString(i + 1, (String) param);
+                } else if (param instanceof Integer) {
+                    ps.setInt(i + 1, (Integer) param);
+                }
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     User u = mapResultSet(rs);
@@ -293,6 +321,13 @@ public class UserDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    /**
+     * Reset mật khẩu về mặc định (123456)
+     */
+    public boolean resetPassword(int userId) {
+        return changePassword(userId, "123456");
     }
 
     /**

@@ -193,7 +193,7 @@ public class ClassServlet extends HttpServlet {
             request.getSession().setAttribute("errorMessage", "Cập nhật lớp học thất bại!");
         }
 
-        response.sendRedirect(request.getContextPath() + "/admin/classes");
+        response.sendRedirect(request.getContextPath() + "/admin/classes?action=view&id=" + id);
     }
 
     private void deleteClass(HttpServletRequest request, HttpServletResponse response)

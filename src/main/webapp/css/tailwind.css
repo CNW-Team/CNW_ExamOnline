@@ -665,7 +665,26 @@ body {
     visibility: visible;
 }
 
+/* Modal as standalone (with .show class) */
 .modal {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    opacity: 0;
+    visibility: hidden;
+    transition: all var(--transition-normal);
+}
+
+.modal.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
     background-color: #ffffff;
     border-radius: 0.75rem;
     box-shadow: var(--shadow-lg);
@@ -677,7 +696,11 @@ body {
     transition: transform var(--transition-normal);
 }
 
-.modal-overlay.active .modal {
+.modal.show .modal-content {
+    transform: scale(1);
+}
+
+.modal-overlay.active .modal-content {
     transform: scale(1);
 }
 

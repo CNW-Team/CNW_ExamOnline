@@ -139,12 +139,12 @@
                                         <div class="form-group">
                                             <label class="form-label">Thời gian bắt đầu</label>
                                             <input type="datetime-local" name="startTime" class="form-input" 
-                                                value="<fmt:formatDate value='${exam.startTime}' pattern='yyyy-MM-dd\\'T\\'HH:mm'/>">
+                                                value="<c:if test='${not empty exam.startTime}'><fmt:formatDate value='${exam.startTime}' pattern='yyyy-MM-dd'/><![CDATA[T]]><fmt:formatDate value='${exam.startTime}' pattern='HH:mm'/></c:if>">
                                         </div>
                                         <div class="form-group">
                                             <label class="form-label">Thời gian kết thúc</label>
                                             <input type="datetime-local" name="endTime" class="form-input"
-                                                value="<fmt:formatDate value='${exam.endTime}' pattern='yyyy-MM-dd\\'T\\'HH:mm'/>">
+                                                value="<c:if test='${not empty exam.endTime}'><fmt:formatDate value='${exam.endTime}' pattern='yyyy-MM-dd'/><![CDATA[T]]><fmt:formatDate value='${exam.endTime}' pattern='HH:mm'/></c:if>">
                                         </div>
                                     </div>
                                 </div>
@@ -194,6 +194,12 @@
                                             class="form-input" min="1" max="10">
                                     </div>
                                     <div class="form-group">
+                                        <label class="form-label">Mật khẩu phòng thi</label>
+                                        <input type="text" name="password" value="${exam.password}" 
+                                            class="form-input" placeholder="Để trống nếu không cần">
+                                        <span class="text-xs text-muted">Sinh viên cần nhập mật khẩu để vào phòng thi</span>
+                                    </div>
+                                    <div class="form-group">
                                         <label class="form-label">Trạng thái</label>
                                         <select name="status" class="form-select">
                                             <option value="DRAFT" ${exam.status == 'DRAFT' || empty exam.status ? 'selected' : ''}>Nháp</option>
@@ -222,6 +228,26 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Manual Question Selection -->
+                            <div class="card mt-4">
+                                <div class="card-header flex justify-between items-center">
+                                    <h3 class="card-title flex items-center gap-2">
+                                        <i data-lucide="file-question"></i> Chọn câu hỏi thủ công
+                                    </h3>
+                                    <span class="badge badge-primary" id="selectedCount">0 câu hỏi đã chọn</span>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-sm text-muted mb-3">Chọn câu hỏi từ ngân hàng câu hỏi để thêm vào đề thi. Câu hỏi sẽ được lọc theo môn học đã chọn ở trên.</p>
+                                    
+                                    <div id="questionSelectionArea">
+                                        <div class="text-center py-4 text-muted">
+                                            <i data-lucide="info" class="w-6 h-6 mx-auto mb-2"></i>
+                                            <p>Vui lòng chọn môn học trước để xem danh sách câu hỏi</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -236,6 +262,112 @@
         </main>
     </div>
 
-    <script>lucide.createIcons();</script>
+    <script>
+        lucide.createIcons();
+        
+        const selectedQuestions = new Set();
+        
+        // Load when subject changes
+        document.querySelector('select[name="subjectId"]').addEventListener('change', function() {
+            loadQuestions(this.value);
+        });
+        
+        // Load on page load if editing
+        window.addEventListener('DOMContentLoaded', function() {
+            const subjectId = document.querySelector('select[name="subjectId"]').value;
+            if (subjectId) {
+                loadQuestions(subjectId);
+            }
+            
+            // Pre-select existing questions if editing
+            <c:if test="${not empty examQuestions}">
+                <c:forEach var="q" items="${examQuestions}">
+                    selectedQuestions.add(${q.questionId});
+                </c:forEach>
+            </c:if>
+        });
+        
+        function loadQuestions(subjectId) {
+            if (!subjectId) {
+                document.getElementById('questionSelectionArea').innerHTML = 
+                    '<div class="text-center py-4 text-muted"><i data-lucide="info" class="w-6 h-6 mx-auto mb-2"></i><p>Vui lòng chọn môn học trước</p></div>';
+                lucide.createIcons();
+                return;
+            }
+            
+            document.getElementById('questionSelectionArea').innerHTML = '<div class="text-center py-4"><i data-lucide="loader-2" class="w-6 h-6 mx-auto animate-spin"></i> Đang tải...</div>';
+            
+            fetch('${pageContext.request.contextPath}/admin/questions?action=getBySubject&subjectId=' + subjectId)
+                .then(res => res.json())
+                .then(questions => {
+                    if (questions.length === 0) {
+                        document.getElementById('questionSelectionArea').innerHTML = 
+                            '<div class="text-center py-4 text-muted"><i data-lucide="inbox" class="w-6 h-6 mx-auto mb-2"></i><p>Không có câu hỏi nào trong môn này</p></div>';
+                        lucide.createIcons();
+                        return;
+                    }
+                    
+                    let html = '<div class="max-h-64 overflow-y-auto space-y-2">';
+                    questions.forEach((q, idx) => {
+                        const isSelected = selectedQuestions.has(q.questionId);
+                        html += '<label class="flex items-start gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 ' + (isSelected ? 'bg-green-50 border-green-300' : '') + '">' +
+                            '<input type="checkbox" name="questionIds" value="' + q.questionId + '" class="form-checkbox mt-1" ' + (isSelected ? 'checked' : '') + ' onchange="toggleQuestion(' + q.questionId + ', this)">' +
+                            '<div class="flex-1">' +
+                                '<div class="flex items-center gap-2 mb-1">' +
+                                    '<span class="text-xs font-bold text-gray-400">#' + (idx+1) + '</span>' +
+                                    '<span class="badge ' + (q.level === 'EASY' ? 'badge-success' : q.level === 'HARD' ? 'badge-danger' : 'badge-warning') + '">' + 
+                                        (q.level === 'EASY' ? 'Dễ' : q.level === 'HARD' ? 'Khó' : 'T.Bình') + '</span>' +
+                                    '<span class="text-xs text-muted">' + q.points + ' điểm</span>' +
+                                '</div>' +
+                                '<div class="text-sm">' + q.content.substring(0, 150) + (q.content.length > 150 ? '...' : '') + '</div>' +
+                            '</div>' +
+                        '</label>';
+                    });
+                    html += '</div>';
+                    html += '<div class="mt-3 flex gap-2"><button type="button" onclick="selectAll()" class="btn btn-sm btn-outline-primary">Chọn tất cả</button><button type="button" onclick="deselectAll()" class="btn btn-sm btn-ghost">Bỏ chọn tất cả</button></div>';
+                    
+                    document.getElementById('questionSelectionArea').innerHTML = html;
+                    updateSelectedCount();
+                    lucide.createIcons();
+                })
+                .catch(err => {
+                    document.getElementById('questionSelectionArea').innerHTML = '<div class="alert alert-danger">Lỗi tải câu hỏi: ' + err.message + '</div>';
+                });
+        }
+        
+        function toggleQuestion(id, checkbox) {
+            if (checkbox.checked) {
+                selectedQuestions.add(id);
+                checkbox.closest('label').classList.add('bg-green-50', 'border-green-300');
+            } else {
+                selectedQuestions.delete(id);
+                checkbox.closest('label').classList.remove('bg-green-50', 'border-green-300');
+            }
+            updateSelectedCount();
+        }
+        
+        function selectAll() {
+            document.querySelectorAll('input[name="questionIds"]').forEach(cb => {
+                cb.checked = true;
+                selectedQuestions.add(parseInt(cb.value));
+                cb.closest('label').classList.add('bg-green-50', 'border-green-300');
+            });
+            updateSelectedCount();
+        }
+        
+        function deselectAll() {
+            document.querySelectorAll('input[name="questionIds"]').forEach(cb => {
+                cb.checked = false;
+                selectedQuestions.delete(parseInt(cb.value));
+                cb.closest('label').classList.remove('bg-green-50', 'border-green-300');
+            });
+            updateSelectedCount();
+        }
+        
+        function updateSelectedCount() {
+            const count = document.querySelectorAll('input[name="questionIds"]:checked').length;
+            document.getElementById('selectedCount').textContent = count + ' câu hỏi đã chọn';
+        }
+    </script>
 </body>
 </html>

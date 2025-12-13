@@ -77,38 +77,63 @@ public class QuestionDAO {
         return list;
     }
 
-    public List<Question> searchQuestions(String keyword, Integer subjectId, String level, String status) {
+    public List<Question> getQuestionsByGroupId(int groupId) {
         List<Question> list = new ArrayList<>();
-        StringBuilder sql = new StringBuilder("""
+        String sql = """
                     SELECT q.*, s.subject_name, g.title as group_title
                     FROM questions q
                     JOIN subjects s ON q.subject_id = s.subject_id
                     LEFT JOIN question_groups g ON q.group_id = g.group_id
-                    WHERE 1=1
-                """);
+                    WHERE q.group_id = ?
+                    ORDER BY q.created_at ASC
+                """;
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, groupId);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                list.add(mapQuestion(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public List<Question> searchQuestions(String keyword, Integer subjectId, String level, String status) {
+        List<Question> list = new ArrayList<>();
+        StringBuilder whereClause = new StringBuilder(" WHERE 1=1");
 
         List<Object> params = new ArrayList<>();
         if (keyword != null && !keyword.isEmpty()) {
-            sql.append(" AND (q.content LIKE ? OR q.tags LIKE ?)");
+            whereClause.append(" AND (q.content LIKE ? OR q.tags LIKE ?)");
             params.add("%" + keyword + "%");
             params.add("%" + keyword + "%");
         }
         if (subjectId != null && subjectId > 0) {
-            sql.append(" AND q.subject_id = ?");
+            whereClause.append(" AND q.subject_id = ?");
             params.add(subjectId);
         }
         if (level != null && !level.isEmpty()) {
-            sql.append(" AND q.level = ?");
+            whereClause.append(" AND q.level = ?");
             params.add(level);
         }
         if (status != null && !status.isEmpty()) {
-            sql.append(" AND q.status = ?");
+            whereClause.append(" AND q.status = ?");
             params.add(status);
         }
-        sql.append(" ORDER BY q.created_at DESC");
+
+        // Use a JOIN to get group title if possible, or just select valid columns
+        // Adjusted Query:
+        String fullSql = "SELECT q.*, s.subject_name, g.title as group_title " +
+                "FROM questions q " +
+                "JOIN subjects s ON q.subject_id = s.subject_id " +
+                "LEFT JOIN question_groups g ON q.group_id = g.group_id " +
+                whereClause.toString() + // Append the dynamically built WHERE clause
+                " ORDER BY q.created_at DESC";
 
         try (Connection conn = DBContext.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+                PreparedStatement ps = conn.prepareStatement(fullSql)) { // Use fullSql here
             for (int i = 0; i < params.size(); i++) {
                 ps.setObject(i + 1, params.get(i));
             }
@@ -148,8 +173,8 @@ public class QuestionDAO {
     public int create(Question q) {
         String sql = """
                     INSERT INTO questions (subject_id, group_id, content, question_type, level,
-                        media_url, explanation, tags, points, status, created_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        media_url, media_type, explanation, tags, points, status, created_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (Connection conn = DBContext.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -162,11 +187,12 @@ public class QuestionDAO {
             ps.setString(4, q.getQuestionType() != null ? q.getQuestionType() : "SINGLE");
             ps.setString(5, q.getLevel() != null ? q.getLevel() : "MEDIUM");
             ps.setString(6, q.getMediaUrl());
-            ps.setString(7, q.getExplanation());
-            ps.setString(8, q.getTags());
-            ps.setDouble(9, q.getPoints() > 0 ? q.getPoints() : 1.0);
-            ps.setString(10, q.getStatus() != null ? q.getStatus() : "ACTIVE");
-            ps.setInt(11, q.getCreatedBy());
+            ps.setString(7, q.getMediaType());
+            ps.setString(8, q.getExplanation());
+            ps.setString(9, q.getTags());
+            ps.setDouble(10, q.getPoints() > 0 ? q.getPoints() : 1.0);
+            ps.setString(11, q.getStatus() != null ? q.getStatus() : "ACTIVE");
+            ps.setInt(12, q.getCreatedBy());
 
             ps.executeUpdate();
             ResultSet rs = ps.getGeneratedKeys();
@@ -174,6 +200,7 @@ public class QuestionDAO {
                 return rs.getInt(1);
         } catch (SQLException e) {
             e.printStackTrace();
+            throw new RuntimeException("SQL Error: " + e.getMessage(), e);
         }
         return 0;
     }
@@ -181,7 +208,7 @@ public class QuestionDAO {
     public boolean update(Question q) {
         String sql = """
                     UPDATE questions SET subject_id=?, group_id=?, content=?, question_type=?,
-                        level=?, media_url=?, explanation=?, tags=?, points=?, status=?
+                        level=?, media_url=?, media_type=?, explanation=?, tags=?, points=?, status=?
                     WHERE question_id=?
                 """;
         try (Connection conn = DBContext.getConnection();
@@ -195,11 +222,12 @@ public class QuestionDAO {
             ps.setString(4, q.getQuestionType());
             ps.setString(5, q.getLevel());
             ps.setString(6, q.getMediaUrl());
-            ps.setString(7, q.getExplanation());
-            ps.setString(8, q.getTags());
-            ps.setDouble(9, q.getPoints());
-            ps.setString(10, q.getStatus());
-            ps.setInt(11, q.getQuestionId());
+            ps.setString(7, q.getMediaType());
+            ps.setString(8, q.getExplanation());
+            ps.setString(9, q.getTags());
+            ps.setDouble(10, q.getPoints());
+            ps.setString(11, q.getStatus());
+            ps.setInt(12, q.getQuestionId());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -320,23 +348,31 @@ public class QuestionDAO {
         Question q = new Question();
         q.setQuestionId(rs.getInt("question_id"));
         q.setSubjectId(rs.getInt("subject_id"));
-        int groupId = rs.getInt("group_id");
-        q.setGroupId(rs.wasNull() ? null : groupId);
         q.setContent(rs.getString("content"));
         q.setQuestionType(rs.getString("question_type"));
         q.setLevel(rs.getString("level"));
         q.setMediaUrl(rs.getString("media_url"));
+        q.setMediaType(rs.getString("media_type"));
         q.setExplanation(rs.getString("explanation"));
         q.setTags(rs.getString("tags"));
         q.setPoints(rs.getDouble("points"));
         q.setUsageCount(rs.getInt("usage_count"));
         q.setStatus(rs.getString("status"));
+        q.setCreatedBy(rs.getInt("created_by")); // Added this line
         q.setCreatedAt(rs.getTimestamp("created_at"));
         q.setSubjectName(rs.getString("subject_name"));
-        try {
-            q.setGroupTitle(rs.getString("group_title"));
-        } catch (Exception e) {
+
+        // Map group_id and group_title
+        int groupId = rs.getInt("group_id");
+        if (!rs.wasNull()) {
+            q.setGroupId(groupId);
+            try {
+                q.setGroupTitle(rs.getString("group_title"));
+            } catch (SQLException e) {
+                // Ignore if column doesn't exist in RS (e.g., if LEFT JOIN didn't find a match)
+            }
         }
+
         return q;
     }
 }

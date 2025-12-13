@@ -19,43 +19,8 @@
                         <body class="bg-neutral-light">
                             <div class="admin-layout">
                                 <!-- Sidebar -->
-                                <aside class="sidebar">
-                                    <div class="sidebar-header">
-                                        <a href="${pageContext.request.contextPath}/admin/dashboard"
-                                            class="sidebar-logo">
-                                            <div class="logo-icon">A</div>
-                                            <div>
-                                                <div class="font-bold">Admin Portal</div>
-                                                <span class="text-xs opacity-75">System Management</span>
-                                            </div>
-                                        </a>
-                                    </div>
-                                    <nav class="sidebar-nav">
-                                        <a href="${pageContext.request.contextPath}/admin/dashboard" class="nav-item">
-                                            <span class="nav-icon"><i data-lucide="layout-grid"></i></span> Dashboard
-                                        </a>
-                                        <a href="${pageContext.request.contextPath}/admin/questions" class="nav-item">
-                                            <span class="nav-icon"><i data-lucide="database"></i></span> Ngân hàng câu
-                                            hỏi
-                                        </a>
-                                        <a href="${pageContext.request.contextPath}/admin/exams"
-                                            class="nav-item active">
-                                            <span class="nav-icon"><i data-lucide="file-text"></i></span> Quản lý đề thi
-                                        </a>
-                                        <a href="${pageContext.request.contextPath}/admin/classes" class="nav-item">
-                                            <span class="nav-icon"><i data-lucide="users"></i></span> Quản lý lớp/SV
-                                        </a>
-                                        <a href="${pageContext.request.contextPath}/admin/results" class="nav-item">
-                                            <span class="nav-icon"><i data-lucide="bar-chart-3"></i></span> Báo cáo
-                                        </a>
-                                    </nav>
-                                    <div class="sidebar-footer">
-                                        <a href="${pageContext.request.contextPath}/logout"
-                                            class="nav-item logout-item">
-                                            <span class="nav-icon"><i data-lucide="log-out"></i></span> Đăng xuất
-                                        </a>
-                                    </div>
-                                </aside>
+                                <!-- Sidebar -->
+                                <jsp:include page="/admin/includes/sidebar.jsp" />
 
                                 <main class="main-content">
                                     <header class="top-header">
@@ -178,7 +143,8 @@
                                                                             </c:when>
                                                                             <c:when test="${e.status == 'PUBLISHED'}">
                                                                                 <span class="badge badge-success">Đang
-                                                                                    mở</span></c:when>
+                                                                                    mở</span>
+                                                                            </c:when>
                                                                             <c:otherwise><span
                                                                                     class="badge badge-danger">Đã
                                                                                     đóng</span></c:otherwise>
@@ -187,6 +153,16 @@
                                                                     <td class="text-center">${e.attemptCount}</td>
                                                                     <td>
                                                                         <div class="flex items-center gap-1">
+                                                                            <a href="${pageContext.request.contextPath}/admin/exams?action=view&id=${e.examId}"
+                                                                                class="btn btn-sm btn-ghost text-primary"
+                                                                                title="Xem chi tiết">
+                                                                                <i data-lucide="eye"></i>
+                                                                            </a>
+                                                                            <a href="${pageContext.request.contextPath}/admin/exams?action=results&id=${e.examId}"
+                                                                                class="btn btn-sm btn-ghost text-success"
+                                                                                title="Kết quả thi">
+                                                                                <i data-lucide="bar-chart-3"></i>
+                                                                            </a>
                                                                             <a href="${pageContext.request.contextPath}/admin/exams?action=edit&id=${e.examId}"
                                                                                 class="btn btn-sm btn-ghost"
                                                                                 title="Sửa">
@@ -222,7 +198,8 @@
                                             </table>
                                         </div>
                                         <div class="mt-4 text-sm text-muted">Tổng cộng:
-                                            <strong>${fn:length(exams)}</strong> đề thi</div>
+                                            <strong>${fn:length(exams)}</strong> đề thi
+                                        </div>
                                     </div>
                                 </main>
                             </div>

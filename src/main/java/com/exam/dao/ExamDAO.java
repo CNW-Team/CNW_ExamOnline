@@ -16,6 +16,7 @@ public class ExamDAO {
                 (SELECT COUNT(*) FROM results WHERE exam_id = e.exam_id) as attempt_count
             FROM exams e
             JOIN subjects s ON e.subject_id = s.subject_id
+            WHERE e.status != 'DELETED'
             ORDER BY e.created_at DESC
         """;
         try (Connection conn = DBContext.getConnection();
@@ -38,7 +39,7 @@ public class ExamDAO {
                 (SELECT COUNT(*) FROM results WHERE exam_id = e.exam_id) as attempt_count
             FROM exams e
             JOIN subjects s ON e.subject_id = s.subject_id
-            WHERE 1=1
+            WHERE e.status != 'DELETED'
         """);
         
         List<Object> params = new ArrayList<>();
@@ -97,10 +98,10 @@ public class ExamDAO {
     public int create(Exam e) {
         String sql = """
             INSERT INTO exams (exam_code, title, subject_id, description, instructions, duration,
-                total_questions, total_points, pass_score, max_attempts, start_time, end_time,
+                total_questions, total_points, pass_score, max_attempts, password, start_time, end_time,
                 is_shuffle_questions, is_shuffle_answers, show_result_immediately, show_correct_answers,
                 allow_review, status, created_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """;
         try (Connection conn = DBContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -114,21 +115,23 @@ public class ExamDAO {
             ps.setFloat(8, e.getTotalPoints());
             ps.setFloat(9, e.getPassScore());
             ps.setInt(10, e.getMaxAttempts());
-            ps.setTimestamp(11, e.getStartTime());
-            ps.setTimestamp(12, e.getEndTime());
-            ps.setBoolean(13, e.isShuffleQuestions());
-            ps.setBoolean(14, e.isShuffleAnswers());
-            ps.setBoolean(15, e.isShowResultImmediately());
-            ps.setBoolean(16, e.isShowCorrectAnswers());
-            ps.setBoolean(17, e.isAllowReview());
-            ps.setString(18, e.getStatus() != null ? e.getStatus() : "DRAFT");
-            ps.setInt(19, e.getCreatedBy());
+            ps.setString(11, e.getPassword());
+            ps.setTimestamp(12, e.getStartTime());
+            ps.setTimestamp(13, e.getEndTime());
+            ps.setBoolean(14, e.isShuffleQuestions());
+            ps.setBoolean(15, e.isShuffleAnswers());
+            ps.setBoolean(16, e.isShowResultImmediately());
+            ps.setBoolean(17, e.isShowCorrectAnswers());
+            ps.setBoolean(18, e.isAllowReview());
+            ps.setString(19, e.getStatus() != null ? e.getStatus() : "DRAFT");
+            ps.setInt(20, e.getCreatedBy());
             
             ps.executeUpdate();
             ResultSet rs = ps.getGeneratedKeys();
             if (rs.next()) return rs.getInt(1);
         } catch (SQLException ex) {
             ex.printStackTrace();
+            throw new RuntimeException("SQL Error: " + ex.getMessage(), ex);
         }
         return 0;
     }
@@ -136,7 +139,7 @@ public class ExamDAO {
     public boolean update(Exam e) {
         String sql = """
             UPDATE exams SET exam_code=?, title=?, subject_id=?, description=?, instructions=?,
-                duration=?, total_questions=?, total_points=?, pass_score=?, max_attempts=?,
+                duration=?, total_questions=?, total_points=?, pass_score=?, max_attempts=?, password=?,
                 start_time=?, end_time=?, is_shuffle_questions=?, is_shuffle_answers=?,
                 show_result_immediately=?, show_correct_answers=?, allow_review=?, status=?
             WHERE exam_id=?
@@ -153,20 +156,21 @@ public class ExamDAO {
             ps.setFloat(8, e.getTotalPoints());
             ps.setFloat(9, e.getPassScore());
             ps.setInt(10, e.getMaxAttempts());
-            ps.setTimestamp(11, e.getStartTime());
-            ps.setTimestamp(12, e.getEndTime());
-            ps.setBoolean(13, e.isShuffleQuestions());
-            ps.setBoolean(14, e.isShuffleAnswers());
-            ps.setBoolean(15, e.isShowResultImmediately());
-            ps.setBoolean(16, e.isShowCorrectAnswers());
-            ps.setBoolean(17, e.isAllowReview());
-            ps.setString(18, e.getStatus());
-            ps.setInt(19, e.getExamId());
+            ps.setString(11, e.getPassword());
+            ps.setTimestamp(12, e.getStartTime());
+            ps.setTimestamp(13, e.getEndTime());
+            ps.setBoolean(14, e.isShuffleQuestions());
+            ps.setBoolean(15, e.isShuffleAnswers());
+            ps.setBoolean(16, e.isShowResultImmediately());
+            ps.setBoolean(17, e.isShowCorrectAnswers());
+            ps.setBoolean(18, e.isAllowReview());
+            ps.setString(19, e.getStatus());
+            ps.setInt(20, e.getExamId());
             return ps.executeUpdate() > 0;
         } catch (SQLException ex) {
             ex.printStackTrace();
+            throw new RuntimeException("SQL Error: " + ex.getMessage(), ex);
         }
-        return false;
     }
     
     public boolean delete(int id) {
@@ -234,6 +238,52 @@ public class ExamDAO {
         }
     }
     
+    // Exam-Question assignment
+    public List<Integer> getExamQuestionIds(int examId) {
+        List<Integer> ids = new ArrayList<>();
+        String sql = "SELECT question_id FROM exam_questions WHERE exam_id = ? ORDER BY question_order";
+        try (Connection conn = DBContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, examId);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                ids.add(rs.getInt("question_id"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return ids;
+    }
+    
+    public void saveExamQuestions(int examId, List<Integer> questionIds) {
+        // Delete old
+        try (Connection conn = DBContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM exam_questions WHERE exam_id = ?")) {
+            ps.setInt(1, examId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        
+        if (questionIds == null || questionIds.isEmpty()) return;
+        
+        // Insert new
+        String sql = "INSERT INTO exam_questions (exam_id, question_id, question_order) VALUES (?, ?, ?)";
+        try (Connection conn = DBContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            int order = 1;
+            for (int qId : questionIds) {
+                ps.setInt(1, examId);
+                ps.setInt(2, qId);
+                ps.setInt(3, order++);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    
     /**
      * Lấy danh sách kỳ thi cho sinh viên theo lớp
      */
@@ -285,6 +335,7 @@ public class ExamDAO {
         e.setStatus(rs.getString("status"));
         e.setCreatedAt(rs.getTimestamp("created_at"));
         e.setSubjectName(rs.getString("subject_name"));
+        try { e.setPassword(rs.getString("password")); } catch (Exception ex) {}
         try { e.setStudentCount(rs.getInt("student_count")); } catch (Exception ex) {}
         try { e.setAttemptCount(rs.getInt("attempt_count")); } catch (Exception ex) {}
         return e;

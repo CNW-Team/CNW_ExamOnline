@@ -15,10 +15,12 @@ import java.util.List;
 public class SubjectServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private SubjectDAO subjectDAO;
+    private com.exam.dao.QuestionGroupDAO questionGroupDAO;
     
     @Override
     public void init() throws ServletException {
         subjectDAO = new SubjectDAO();
+        questionGroupDAO = new com.exam.dao.QuestionGroupDAO();
     }
     
     @Override
@@ -50,6 +52,9 @@ public class SubjectServlet extends HttpServlet {
             case "list":
             default:
                 listSubjects(request, response);
+                break;
+            case "detail":
+                showDetail(request, response);
                 break;
         }
     }
@@ -238,5 +243,23 @@ public class SubjectServlet extends HttpServlet {
         s.setDescription(request.getParameter("description"));
         s.setStatus(request.getParameter("status"));
         return s;
+    }
+
+    private void showDetail(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        int id = Integer.parseInt(request.getParameter("id"));
+        Subject subject = subjectDAO.getById(id);
+        
+        if (subject == null) {
+            response.sendRedirect(request.getContextPath() + "/admin/subjects");
+            return;
+        }
+
+        // Get Question Groups for this subject
+        List<com.exam.model.QuestionGroup> groups = questionGroupDAO.getGroupsBySubject(id);
+        
+        request.setAttribute("subject", subject);
+        request.setAttribute("groups", groups);
+        request.getRequestDispatcher("/admin/subjects/detail.jsp").forward(request, response);
     }
 }

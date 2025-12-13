@@ -14,6 +14,7 @@ public class Exam {
     private float totalPoints;
     private float passScore;
     private int maxAttempts;
+    private String password; // mật khẩu phòng thi
     private Timestamp startTime;
     private Timestamp endTime;
     private boolean shuffleQuestions;
@@ -65,6 +66,9 @@ public class Exam {
     
     public int getMaxAttempts() { return maxAttempts; }
     public void setMaxAttempts(int maxAttempts) { this.maxAttempts = maxAttempts; }
+    
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
     
     public Timestamp getStartTime() { return startTime; }
     public void setStartTime(Timestamp startTime) { this.startTime = startTime; }

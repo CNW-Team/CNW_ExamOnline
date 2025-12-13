@@ -6,36 +6,27 @@ import com.exam.model.Answer;
 import com.exam.model.Question;
 import com.exam.model.Subject;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Servlet xử lý quản lý câu hỏi với hỗ trợ upload file
  */
 @WebServlet("/admin/questions")
-@MultipartConfig(fileSizeThreshold = 1024 * 1024, // 1 MB
-        maxFileSize = 1024 * 1024 * 10, // 10 MB
-        maxRequestSize = 1024 * 1024 * 50 // 50 MB
-)
 public class QuestionServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private QuestionDAO questionDAO;
     private SubjectDAO subjectDAO;
-    private static final String UPLOAD_DIR = "uploads";
+    private com.exam.dao.QuestionGroupDAO questionGroupDAO;
 
     @Override
     public void init() throws ServletException {
         questionDAO = new QuestionDAO();
         subjectDAO = new SubjectDAO();
+        questionGroupDAO = new com.exam.dao.QuestionGroupDAO();
     }
 
     @Override
@@ -60,6 +51,9 @@ public class QuestionServlet extends HttpServlet {
                 break;
             case "delete":
                 deleteQuestion(request, response);
+                break;
+            case "getBySubject":
+                getQuestionsBySubject(request, response);
                 break;
             case "list":
             default:
@@ -98,21 +92,32 @@ public class QuestionServlet extends HttpServlet {
         String level = request.getParameter("level");
         String status = request.getParameter("status");
 
-        List<Question> questions;
         int subjectId = 0;
-
         if (subjectIdStr != null && !subjectIdStr.isEmpty()) {
             subjectId = Integer.parseInt(subjectIdStr);
         }
 
-        if ((keyword != null && !keyword.isEmpty()) || subjectId > 0 ||
-                (level != null && !level.isEmpty()) || (status != null && !status.isEmpty())) {
-            questions = questionDAO.searchQuestions(keyword, subjectId, level, status);
-        } else {
-            questions = questionDAO.getAllQuestions();
+        // LOGIC MỚI: Nếu không chọn môn và không tìm kiếm -> Hiện trang danh sách các
+        // môn (Gallery)
+        if (subjectId == 0 && (keyword == null || keyword.isEmpty())) {
+            List<Subject> subjects = subjectDAO.getSubjectsWithQuestionCount();
+            request.setAttribute("subjects", subjects);
+            // Chuyển hướng đến trang hiển thị các thẻ môn học
+            request.getRequestDispatcher("/admin/questions/index.jsp").forward(request, response);
+            return;
         }
 
-        List<Subject> subjects = subjectDAO.getAllSubjects();
+        // Nếu đã chọn môn hoặc đang tìm kiếm -> Hiện danh sách câu hỏi
+        List<Question> questions;
+        questions = questionDAO.searchQuestions(keyword, subjectId, level, status);
+
+        // Lấy thông tin môn học hiện tại để hiển thị tiêu đề
+        if (subjectId > 0) {
+            Subject currentSubject = subjectDAO.getById(subjectId);
+            request.setAttribute("currentSubject", currentSubject);
+        }
+
+        List<Subject> subjects = subjectDAO.getAllSubjects(); // Để hiển thị trong dropdown filter
 
         request.setAttribute("questions", questions);
         request.setAttribute("subjects", subjects);
@@ -130,12 +135,20 @@ public class QuestionServlet extends HttpServlet {
         List<Subject> subjects = subjectDAO.getAllSubjects();
         String subjectIdStr = request.getParameter("subjectId");
 
-        request.setAttribute("subjects", subjects);
-        request.setAttribute("isEdit", false);
-
+        // Load groups if subject is selected
         if (subjectIdStr != null && !subjectIdStr.isEmpty()) {
-            request.setAttribute("selectedSubjectId", Integer.parseInt(subjectIdStr));
+            int subjectId = Integer.parseInt(subjectIdStr);
+            List<com.exam.model.QuestionGroup> groups = questionGroupDAO.getGroupsBySubject(subjectId);
+            request.setAttribute("groups", groups);
+            request.setAttribute("selectedSubjectId", subjectId);
         }
+
+        // Pass redirect param if exists
+        String redirect = request.getParameter("redirect");
+        if (redirect != null)
+            request.setAttribute("redirect", redirect);
+
+        request.setAttribute("subjects", subjects);
 
         request.getRequestDispatcher("/admin/questions/form.jsp").forward(request, response);
     }
@@ -153,10 +166,19 @@ public class QuestionServlet extends HttpServlet {
         }
 
         List<Subject> subjects = subjectDAO.getAllSubjects();
+        // Load groups for the question's subject
+        List<com.exam.model.QuestionGroup> groups = questionGroupDAO.getGroupsBySubject(question.getSubjectId());
 
         request.setAttribute("question", question);
         request.setAttribute("subjects", subjects);
+        request.setAttribute("groups", groups);
+        request.setAttribute("groups", groups);
         request.setAttribute("isEdit", true);
+
+        // Pass redirect param if exists
+        String redirect = request.getParameter("redirect");
+        if (redirect != null)
+            request.setAttribute("redirect", redirect);
 
         request.getRequestDispatcher("/admin/questions/form.jsp").forward(request, response);
     }
@@ -167,8 +189,11 @@ public class QuestionServlet extends HttpServlet {
         try {
             Question question = buildQuestionFromRequest(request);
 
-            // Handle file uploads
-            handleFileUploads(request, question);
+            // Set createdBy from current user
+            com.exam.model.User currentUser = (com.exam.model.User) request.getSession().getAttribute("currentUser");
+            if (currentUser != null) {
+                question.setCreatedBy(currentUser.getUserId());
+            }
 
             // Create question
             int questionId = questionDAO.create(question);
@@ -186,8 +211,15 @@ public class QuestionServlet extends HttpServlet {
                     response.sendRedirect(request.getContextPath() + "/admin/questions?action=new&subjectId="
                             + question.getSubjectId());
                 } else {
-                    response.sendRedirect(
-                            request.getContextPath() + "/admin/questions?subjectId=" + question.getSubjectId());
+                    // Check for redirect param
+                    String redirect = request.getParameter("redirect");
+                    if ("group".equals(redirect) && question.getGroupId() != null) {
+                        response.sendRedirect(request.getContextPath() + "/admin/question-groups?action=detail&id="
+                                + question.getGroupId());
+                    } else {
+                        response.sendRedirect(
+                                request.getContextPath() + "/admin/questions?subjectId=" + question.getSubjectId());
+                    }
                 }
             } else {
                 request.getSession().setAttribute("errorMessage", "Thêm câu hỏi thất bại!");
@@ -208,17 +240,6 @@ public class QuestionServlet extends HttpServlet {
             Question question = buildQuestionFromRequest(request);
             question.setQuestionId(questionId);
 
-            // Handle file uploads
-            handleFileUploads(request, question);
-
-            // Keep existing media if no new upload
-            if (question.getMediaUrl() == null || question.getMediaUrl().isEmpty()) {
-                String existingMedia = request.getParameter("existingMediaUrl");
-                if (existingMedia != null && !existingMedia.isEmpty()) {
-                    question.setMediaUrl(existingMedia);
-                }
-            }
-
             if (questionDAO.update(question)) {
                 // Update answers
                 List<Answer> answers = buildAnswersFromRequest(request);
@@ -229,7 +250,15 @@ public class QuestionServlet extends HttpServlet {
                 request.getSession().setAttribute("errorMessage", "Cập nhật câu hỏi thất bại!");
             }
 
-            response.sendRedirect(request.getContextPath() + "/admin/questions?subjectId=" + question.getSubjectId());
+            // Check for redirect param
+            String redirect = request.getParameter("redirect");
+            if ("group".equals(redirect) && question.getGroupId() != null) {
+                response.sendRedirect(
+                        request.getContextPath() + "/admin/question-groups?action=detail&id=" + question.getGroupId());
+            } else {
+                response.sendRedirect(
+                        request.getContextPath() + "/admin/questions?subjectId=" + question.getSubjectId());
+            }
         } catch (Exception e) {
             e.printStackTrace();
             request.getSession().setAttribute("errorMessage", "Lỗi: " + e.getMessage());
@@ -255,6 +284,15 @@ public class QuestionServlet extends HttpServlet {
         Question q = new Question();
 
         q.setSubjectId(Integer.parseInt(request.getParameter("subjectId")));
+
+        // Handle Group ID (Optional)
+        String groupIdStr = request.getParameter("groupId");
+        if (groupIdStr != null && !groupIdStr.isEmpty()) {
+            q.setGroupId(Integer.parseInt(groupIdStr));
+        } else {
+            q.setGroupId(null);
+        }
+
         q.setContent(request.getParameter("content"));
         q.setQuestionType(request.getParameter("questionType"));
         q.setLevel(request.getParameter("level"));
@@ -272,71 +310,44 @@ public class QuestionServlet extends HttpServlet {
     private List<Answer> buildAnswersFromRequest(HttpServletRequest request) {
         List<Answer> answers = new ArrayList<>();
 
-        String[] contents = request.getParameterValues("answerContent[]");
-        String[] corrects = request.getParameterValues("answerCorrect[]");
+        // Read indexed answer parameters: answerContent_0, answerContent_1, etc.
+        for (int i = 0; i < 20; i++) { // Max 20 answers
+            String content = request.getParameter("answerContent_" + i);
+            String isCorrect = request.getParameter("isCorrect_" + i);
 
-        if (contents != null) {
-            for (int i = 0; i < contents.length; i++) {
-                if (contents[i] != null && !contents[i].trim().isEmpty()) {
-                    Answer ans = new Answer();
-                    ans.setContent(contents[i].trim());
-                    ans.setCorrect(corrects != null && i < corrects.length && "1".equals(corrects[i]));
-                    ans.setAnswerOrder(i + 1);
-                    answers.add(ans);
-                }
+            if (content != null && !content.trim().isEmpty()) {
+                Answer ans = new Answer();
+                ans.setContent(content.trim());
+                ans.setCorrect("1".equals(isCorrect));
+                ans.setAnswerOrder(answers.size() + 1);
+                answers.add(ans);
             }
         }
 
         return answers;
     }
 
-    private void handleFileUploads(HttpServletRequest request, Question question) throws IOException, ServletException {
-        // Get upload directory
-        String uploadPath = request.getServletContext().getRealPath("") + File.separator + UPLOAD_DIR;
-        File uploadDir = new File(uploadPath);
-        if (!uploadDir.exists()) {
-            uploadDir.mkdirs();
+    private void getQuestionsBySubject(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        String subjectIdStr = request.getParameter("subjectId");
+        if (subjectIdStr == null || subjectIdStr.isEmpty()) {
+            response.getWriter().write("[]");
+            return;
         }
 
-        // Handle image upload
-        Part imagePart = request.getPart("imageFile");
-        if (imagePart != null && imagePart.getSize() > 0) {
-            String fileName = saveUploadedFile(imagePart, uploadPath, "img");
-            question.setMediaUrl("/" + UPLOAD_DIR + "/" + fileName);
-            question.setMediaType("IMAGE");
+        try {
+            int subjectId = Integer.parseInt(subjectIdStr);
+            List<Question> questions = questionDAO.getQuestionsBySubject(subjectId);
+
+            // Convert to JSON using Gson
+            com.google.gson.Gson gson = new com.google.gson.Gson();
+            String json = gson.toJson(questions);
+            response.getWriter().write(json);
+        } catch (NumberFormatException e) {
+            response.getWriter().write("[]");
         }
-
-        // Handle audio upload
-        Part audioPart = request.getPart("audioFile");
-        if (audioPart != null && audioPart.getSize() > 0) {
-            String fileName = saveUploadedFile(audioPart, uploadPath, "audio");
-            question.setMediaUrl("/" + UPLOAD_DIR + "/" + fileName);
-            question.setMediaType("AUDIO");
-        }
-    }
-
-    private String saveUploadedFile(Part part, String uploadPath, String prefix) throws IOException {
-        String originalName = getFileName(part);
-        String extension = "";
-        int dotIndex = originalName.lastIndexOf('.');
-        if (dotIndex > 0) {
-            extension = originalName.substring(dotIndex);
-        }
-
-        String fileName = prefix + "_" + UUID.randomUUID().toString().substring(0, 8) + extension;
-        Path filePath = Paths.get(uploadPath, fileName);
-        Files.copy(part.getInputStream(), filePath);
-
-        return fileName;
-    }
-
-    private String getFileName(Part part) {
-        String contentDisp = part.getHeader("content-disposition");
-        for (String token : contentDisp.split(";")) {
-            if (token.trim().startsWith("filename")) {
-                return token.substring(token.indexOf('=') + 2, token.length() - 1);
-            }
-        }
-        return "file";
     }
 }
