@@ -15,6 +15,16 @@ public class LoginServlet extends HttpServlet {
     
     // GET: Hiển thị trang login
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        // Nếu đã đăng nhập rồi thì redirect
+        if (req.getSession().getAttribute("currentUser") != null) {
+            User user = (User) req.getSession().getAttribute("currentUser");
+            if ("ADMIN".equals(user.getRole())) {
+                resp.sendRedirect(req.getContextPath() + "/admin/dashboard");
+            } else {
+                resp.sendRedirect(req.getContextPath() + "/home.jsp");
+            }
+            return;
+        }
         req.getRequestDispatcher("index.jsp").forward(req, resp);
     }
 
@@ -29,7 +39,13 @@ public class LoginServlet extends HttpServlet {
         if (user != null) {
             HttpSession session = req.getSession();
             session.setAttribute("currentUser", user);
-            resp.sendRedirect("home.jsp"); // Tạo file này sau để hiển thị khi đăng nhập thành công
+            
+            // Redirect theo role
+            if ("ADMIN".equals(user.getRole())) {
+                resp.sendRedirect(req.getContextPath() + "/admin/dashboard");
+            } else {
+                resp.sendRedirect(req.getContextPath() + "/student/exams");
+            }
         } else {
             req.setAttribute("error", "Sai tài khoản hoặc mật khẩu!");
             req.getRequestDispatcher("index.jsp").forward(req, resp);

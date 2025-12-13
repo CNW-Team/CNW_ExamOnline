@@ -8,7 +8,7 @@ public class DBContext {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
             // Sửa tham số cuối cùng thành chuỗi rỗng ""
-            return DriverManager.getConnection("jdbc:mysql://localhost:3306/exam_db", "root", ""); 
+            return DriverManager.getConnection("jdbc:mysql://localhost:3307/exam_db", "root", ""); 
         } catch (Exception e) {
             e.printStackTrace();
             return null;
