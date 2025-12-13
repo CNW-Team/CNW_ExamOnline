@@ -1,4 +1,8 @@
 e:\exam-online\src\main\java\com\exam\controller\LoginServlet.java
+e:\exam-online\src\main\java\com\exam\controller\LogoutServlet.java
+e:\exam-online\src\main\java\com\exam\dao\SubjectDAO.java
+e:\exam-online\src\main\java\com\exam\model\Subject.java
 e:\exam-online\src\main\java\com\exam\model\User.java
 e:\exam-online\src\main\java\com\exam\utils\DBContext.java
+e:\exam-online\src\main\java\com\exam\controller\SubjectServlet.java
 e:\exam-online\src\main\java\com\exam\dao\UserDAO.java

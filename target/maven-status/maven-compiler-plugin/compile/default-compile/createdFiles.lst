@@ -1,4 +1,8 @@
+com\exam\controller\SubjectServlet.class
 com\exam\controller\LoginServlet.class
-com\exam\dao\UserDAO.class
+com\exam\dao\SubjectDAO.class
 com\exam\model\User.class
+com\exam\model\Subject.class
+com\exam\dao\UserDAO.class
+com\exam\controller\LogoutServlet.class
 com\exam\utils\DBContext.class

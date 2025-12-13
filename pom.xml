@@ -14,7 +14,7 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <!-- Nâng cấp lên Java 17 cho hiện đại -->
+    <!-- Cấu hình ép buộc dùng Java 17 -->
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>
   </properties>
@@ -27,7 +27,7 @@
         <version>8.2.0</version>
     </dependency>
 
-    <!-- 2. Servlet API (Dùng bản 6.0 cho Tomcat 10 trở lên) -->
+    <!-- 2. Servlet API 6.0 (Bắt buộc cho Tomcat 10) -->
     <dependency>
         <groupId>jakarta.servlet</groupId>
         <artifactId>jakarta.servlet-api</artifactId>
@@ -35,21 +35,29 @@
         <scope>provided</scope>
     </dependency>
 
-    <!-- 3. JSTL API: Thư viện thẻ JSP -->
+    <!-- 3. JSTL API (Thư viện thẻ JSP chuẩn) -->
     <dependency>
         <groupId>jakarta.servlet.jsp.jstl</groupId>
         <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
         <version>3.0.0</version>
     </dependency>
 
-    <!-- 4. JSTL Implementation: Phần xử lý của thư viện thẻ -->
+    <!-- 4. JSTL Implementation (Phần xử lý logic thẻ - Quan trọng để hiện ${error}) -->
     <dependency>
         <groupId>org.glassfish.web</groupId>
         <artifactId>jakarta.servlet.jsp.jstl</artifactId>
         <version>3.0.1</version>
     </dependency>
 
-    <!-- JUnit để test (giữ lại mặc định) -->
+    <!-- 5. Lombok (Tùy chọn: Giúp viết code ngắn gọn hơn, bỏ qua Getter/Setter thủ công) -->
+    <dependency>
+        <groupId>org.projectlombok</groupId>
+        <artifactId>lombok</artifactId>
+        <version>1.18.30</version>
+        <scope>provided</scope>
+    </dependency>
+
+    <!-- JUnit test -->
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
@@ -59,38 +67,27 @@
   </dependencies>
 
   <build>
+    <!-- Tên file khi build ra sẽ là: exam-online.war -->
     <finalName>exam-online</finalName>
-    <pluginManagement>
-      <plugins>
+    
+    <plugins>
+        <!-- Plugin đảm bảo compile đúng Java 17 -->
         <plugin>
-          <artifactId>maven-clean-plugin</artifactId>
-          <version>3.1.0</version>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <version>3.8.1</version>
+            <configuration>
+                <source>17</source>
+                <target>17</target>
+            </configuration>
         </plugin>
+        
+        <!-- Plugin đóng gói War (Tránh lỗi thiếu web.xml) -->
         <plugin>
-          <artifactId>maven-resources-plugin</artifactId>
-          <version>3.0.2</version>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-war-plugin</artifactId>
+            <version>3.3.2</version>
         </plugin>
-        <plugin>
-          <artifactId>maven-compiler-plugin</artifactId>
-          <version>3.8.0</version>
-        </plugin>
-        <plugin>
-          <artifactId>maven-surefire-plugin</artifactId>
-          <version>2.22.1</version>
-        </plugin>
-        <plugin>
-          <artifactId>maven-war-plugin</artifactId>
-          <version>3.2.2</version>
-        </plugin>
-        <plugin>
-          <artifactId>maven-install-plugin</artifactId>
-          <version>2.5.2</version>
-        </plugin>
-        <plugin>
-          <artifactId>maven-deploy-plugin</artifactId>
-          <version>2.8.2</version>
-        </plugin>
-      </plugins>
-    </pluginManagement>
+    </plugins>
   </build>
 </project>
