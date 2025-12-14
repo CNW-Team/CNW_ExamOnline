@@ -398,9 +398,9 @@
                                             content: `<c:out value="${fn:replace(q.content, '`', '')}" escapeXml="false" />`,
                                             level: '${q.level}',
                                             points: ${q.points}
-                });
+                                            });
                                         </c:forEach>
-            // Vẽ ngay lập tức cột bên phải
+                                        // Vẽ ngay lập tức cột bên phải
                                         renderTargetList();
                                         updateSelectedCount();
                                     </c:if>

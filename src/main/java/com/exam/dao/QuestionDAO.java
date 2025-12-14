@@ -299,6 +299,31 @@ public class QuestionDAO {
         }
     }
 
+    public List<Question> getQuestionsByExamId(int examId) {
+        List<Question> list = new ArrayList<>();
+        String sql = """
+                    SELECT q.*, s.subject_name, g.title as group_title
+                    FROM questions q
+                    JOIN exam_questions eq ON q.question_id = eq.question_id
+                    JOIN subjects s ON q.subject_id = s.subject_id
+                    LEFT JOIN question_groups g ON q.group_id = g.group_id
+                    WHERE eq.exam_id = ?
+                """;
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, examId);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                Question q = mapQuestion(rs);
+                q.setAnswers(getAnswersByQuestionId(q.getQuestionId()));
+                list.add(q);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
     public List<Question> getQuestionsByIds(List<Integer> ids) {
         List<Question> list = new ArrayList<>();
         if (ids == null || ids.isEmpty())
@@ -307,7 +332,7 @@ public class QuestionDAO {
         StringBuilder sql = new StringBuilder("""
                     SELECT q.*, s.subject_name, g.title as group_title
                     FROM questions q
-                    JOIN subjects s ON q.subject_id = s.subject_id
+                    LEFT JOIN subjects s ON q.subject_id = s.subject_id
                     LEFT JOIN question_groups g ON q.group_id = g.group_id
                     WHERE q.question_id IN (
                 """);

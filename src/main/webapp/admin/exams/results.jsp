@@ -210,8 +210,12 @@
                                                                                 <fmt:formatDate value="${r.submitTime}"
                                                                                     pattern="dd/MM/yyyy HH:mm" />
                                                                             </td>
-                                                                            <td>
-                                                                                <span class="text-muted text-sm">--</span>
+                                                                             <td class="text-center">
+                                                                                <a href="${pageContext.request.contextPath}/admin/exams?action=result-detail&resultId=${r.resultId}" 
+                                                                                   class="inline-flex items-center justify-center w-8 h-8 text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
+                                                                                   title="Xem chi tiết">
+                                                                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                                                                </a>
                                                                             </td>
                                                                         </tr>
                                                                     </c:forEach>

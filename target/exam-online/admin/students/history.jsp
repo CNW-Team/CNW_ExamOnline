@@ -150,15 +150,20 @@
                                                                                 <fmt:formatDate value="${r.submitTime}"
                                                                                     pattern="dd/MM/yyyy HH:mm" />
                                                                             </td>
-                                                                            <td>
-                                                                                <span class="text-muted text-sm">--</span>
+                                                                             <td class="text-center">
+                                                                                <div class="flex items-center justify-center gap-2">
                                                                                     <a href="${pageContext.request.contextPath}/admin/exams?action=view&id=${r.examId}"
-                                                                                        class="btn btn-sm btn-ghost"
+                                                                                        class="btn btn-sm btn-ghost text-neutral-600"
                                                                                         title="Xem đề thi">
-                                                                                        <i data-lucide="file-text"></i>
+                                                                                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                                                                                    </a>
+                                                                                    <a href="${pageContext.request.contextPath}/admin/exams?action=result-detail&resultId=${r.resultId}"
+                                                                                        class="btn btn-sm btn-ghost text-blue-600"
+                                                                                        title="Xem chi tiết kết quả">
+                                                                                        <i data-lucide="eye" class="w-4 h-4"></i>
                                                                                     </a>
                                                                                 </div>
-                                                                            </td>
+                                                                             </td>
                                                                         </tr>
                                                                     </c:forEach>
                                                                 </c:otherwise>

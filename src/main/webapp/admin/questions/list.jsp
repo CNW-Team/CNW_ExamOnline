@@ -13,6 +13,42 @@
                         <title>Ngân hàng câu hỏi - Admin</title>
                         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/tailwind.css">
                         <script src="https://unpkg.com/lucide@latest"></script>
+                        <style>
+                            .answer-item {
+                                display: flex;
+                                align-items: center;
+                                gap: 8px;
+                                padding: 6px 10px;
+                                border-radius: 6px;
+                                font-size: 14px;
+                                border: 1px solid #e2e8f0;
+                                background: white;
+                            }
+
+                            .answer-item.correct {
+                                background: #dcfce7;
+                                border-color: #86efac;
+                            }
+
+                            .answer-seq {
+                                font-weight: 600;
+                                color: #64748b;
+                                min-width: 20px;
+                            }
+
+                            .answer-item.correct .answer-seq {
+                                color: #16a34a;
+                            }
+
+                            .answer-text {
+                                flex: 1;
+                                color: #334155;
+                            }
+
+                            .answer-item.correct .answer-text {
+                                color: #166534;
+                            }
+                        </style>
                     </head>
 
                     <body class="bg-neutral-light">
@@ -181,6 +217,7 @@
                                                                 style="line-height: 1.5;">${q.content}</div>
 
                                                             <!-- Answers Preview -->
+                                                            </style>
                                                             <c:if test="${not empty q.answers}">
                                                                 <div
                                                                     style="background: #f8fafc; border-radius: 8px; padding: 12px; margin-top: 8px;">
@@ -194,11 +231,11 @@
                                                                         <c:forEach var="ans" items="${q.answers}"
                                                                             varStatus="ansIdx">
                                                                             <div
-                                                                                style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; font-size: 14px; ${ans.correct ? 'background: #dcfce7; border: 1px solid #86efac;' : 'background: white; border: 1px solid #e2e8f0;'}">
+                                                                                class="answer-item ${ans.correct ? 'correct' : ''}">
                                                                                 <span
-                                                                                    style="font-weight: 600; color: ${ans.correct ? '#16a34a' : '#64748b'}; min-width: 20px;">${letterArray[ansIdx.index]}.</span>
+                                                                                    class="answer-seq">${letterArray[ansIdx.index]}.</span>
                                                                                 <span
-                                                                                    style="flex: 1; color: ${ans.correct ? '#166534' : '#334155'};">${ans.content}</span>
+                                                                                    class="answer-text">${ans.content}</span>
                                                                                 <c:if test="${ans.correct}">
                                                                                     <i data-lucide="check"
                                                                                         style="width: 16px; height: 16px; color: #16a34a;"></i>

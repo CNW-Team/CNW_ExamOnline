@@ -11,6 +11,11 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import com.exam.dao.QuestionDAO;
+import com.exam.dao.StudentAnswerDAO;
+import com.exam.model.Result;
+import com.exam.model.Question;
+import java.util.Map;
 import java.io.IOException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -21,7 +26,10 @@ public class ExamServlet extends HttpServlet {
     private ExamDAO examDAO = new ExamDAO();
     private SubjectDAO subjectDAO = new SubjectDAO();
     private ClassDAO classDAO = new ClassDAO();
+
     private ResultDAO resultDAO = new ResultDAO();
+    private QuestionDAO questionDAO = new QuestionDAO();
+    private StudentAnswerDAO studentAnswerDAO = new StudentAnswerDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -59,6 +67,9 @@ public class ExamServlet extends HttpServlet {
                 break;
             case "results":
                 showExamResults(request, response);
+                break;
+            case "result-detail":
+                showResultDetail(request, response);
                 break;
             default:
                 listExams(request, response);
@@ -184,11 +195,11 @@ public class ExamServlet extends HttpServlet {
         request.setAttribute("exam", exam);
         request.setAttribute("subjects", subjectDAO.getAllSubjects());
         request.setAttribute("classes", classDAO.getActiveClasses());
-        
+
         // Nếu đang edit
         if (exam != null) {
-            request.setAttribute("selectedClasses", examDAO.getExamClasses(exam.getExamId()));
-            
+            request.setAttribute("assignedClasses", examDAO.getExamClasses(exam.getExamId()));
+
             // Fetch and set selected questions for the form
             List<Integer> questionIds = examDAO.getExamQuestionIds(exam.getExamId());
             if (!questionIds.isEmpty()) {
@@ -197,8 +208,8 @@ public class ExamServlet extends HttpServlet {
                 request.setAttribute("examQuestions", questions);
             }
             request.setAttribute("isEdit", true);
-            // Sử dụng edit.jsp riêng cho việc sửa đề thi
-            request.getRequestDispatcher("/admin/exams/edit.jsp").forward(request, response);
+            // Sử dụng form.jsp cho cả việc sửa đề thi để đồng bộ giao diện
+            request.getRequestDispatcher("/admin/exams/form.jsp").forward(request, response);
         } else {
             // Sử dụng form.jsp cho việc tạo mới
             request.setAttribute("isEdit", false);
@@ -262,5 +273,37 @@ public class ExamServlet extends HttpServlet {
         request.setAttribute("passedCount", passedCount);
         request.setAttribute("avgScore", avgScore);
         request.getRequestDispatcher("/admin/exams/results.jsp").forward(request, response);
+
+    }
+
+    private void showResultDetail(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String rIdStr = request.getParameter("resultId");
+        if (rIdStr == null) {
+            response.sendRedirect(request.getContextPath() + "/admin/exams");
+            return;
+        }
+        int resultId = Integer.parseInt(rIdStr);
+        Result result = resultDAO.getById(resultId);
+
+        if (result == null) {
+            response.sendRedirect(request.getContextPath() + "/admin/exams");
+            return;
+        }
+
+        Exam exam = examDAO.getById(result.getExamId());
+
+        // Load questions
+    List<Question> questions = questionDAO.getQuestionsByExamId(exam.getExamId());
+
+        // Load saved answers
+        Map<Integer, List<Integer>> savedAnswers = studentAnswerDAO.getStudentAnswers(resultId);
+
+        request.setAttribute("result", result);
+        request.setAttribute("exam", exam);
+        request.setAttribute("questions", questions);
+        request.setAttribute("savedAnswers", savedAnswers);
+
+        request.getRequestDispatcher("/admin/exams/result-detail.jsp").forward(request, response);
     }
 }
