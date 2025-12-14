@@ -184,11 +184,26 @@ public class ExamServlet extends HttpServlet {
         request.setAttribute("exam", exam);
         request.setAttribute("subjects", subjectDAO.getAllSubjects());
         request.setAttribute("classes", classDAO.getActiveClasses());
+        
+        // Nếu đang edit
         if (exam != null) {
             request.setAttribute("selectedClasses", examDAO.getExamClasses(exam.getExamId()));
+            
+            // Fetch and set selected questions for the form
+            List<Integer> questionIds = examDAO.getExamQuestionIds(exam.getExamId());
+            if (!questionIds.isEmpty()) {
+                com.exam.dao.QuestionDAO questionDAO = new com.exam.dao.QuestionDAO();
+                List<com.exam.model.Question> questions = questionDAO.getQuestionsByIds(questionIds);
+                request.setAttribute("examQuestions", questions);
+            }
+            request.setAttribute("isEdit", true);
+            // Sử dụng edit.jsp riêng cho việc sửa đề thi
+            request.getRequestDispatcher("/admin/exams/edit.jsp").forward(request, response);
+        } else {
+            // Sử dụng form.jsp cho việc tạo mới
+            request.setAttribute("isEdit", false);
+            request.getRequestDispatcher("/admin/exams/form.jsp").forward(request, response);
         }
-        request.setAttribute("isEdit", exam != null);
-        request.getRequestDispatcher("/admin/exams/form.jsp").forward(request, response);
     }
 
     private void viewExamDetail(HttpServletRequest request, HttpServletResponse response)

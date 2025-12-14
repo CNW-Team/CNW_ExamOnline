@@ -23,6 +23,9 @@ public class Result {
     private String studentName;
     private String studentCode;
     private String className;
+    private String subjectName;
+    private float passScore;
+    private float totalScore;
 
     // Getters and Setters
     public int getResultId() {
@@ -167,5 +170,29 @@ public class Result {
 
     public void setClassName(String className) {
         this.className = className;
+    }
+
+    public String getSubjectName() {
+        return subjectName;
+    }
+
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
+    }
+
+    public float getPassScore() {
+        return passScore;
+    }
+
+    public void setPassScore(float passScore) {
+        this.passScore = passScore;
+    }
+
+    public float getTotalScore() {
+        return totalScore;
+    }
+
+    public void setTotalScore(float totalScore) {
+        this.totalScore = totalScore;
     }
 }

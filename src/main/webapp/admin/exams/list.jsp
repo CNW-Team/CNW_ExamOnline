@@ -54,23 +54,22 @@
                                             </a>
                                         </div>
 
-                                        <!-- Filter -->
                                         <div class="filter-bar">
                                             <form action="${pageContext.request.contextPath}/admin/exams" method="get"
                                                 class="flex gap-3 flex-wrap items-center">
-                                                <div class="search-box">
+                                                <div class="search-box flex-1 min-w-[250px]">
                                                     <span class="search-icon"><i data-lucide="search"></i></span>
                                                     <input type="text" name="keyword" value="${param.keyword}"
                                                         class="form-input" placeholder="Tìm tiêu đề, mã đề...">
                                                 </div>
-                                                <select name="subjectId" class="form-select" style="width: 180px;">
+                                                <select name="subjectId" class="form-select w-[200px]">
                                                     <option value="">Tất cả môn</option>
                                                     <c:forEach var="s" items="${subjects}">
                                                         <option value="${s.subjectId}" ${param.subjectId==s.subjectId
                                                             ? 'selected' : '' }>${s.subjectName}</option>
                                                     </c:forEach>
                                                 </select>
-                                                <select name="status" class="form-select" style="width: 150px;">
+                                                <select name="status" class="form-select w-[150px]">
                                                     <option value="">Tất cả trạng thái</option>
                                                     <option value="DRAFT" ${param.status=='DRAFT' ? 'selected' : '' }>
                                                         Nháp</option>
@@ -79,7 +78,9 @@
                                                     <option value="CLOSED" ${param.status=='CLOSED' ? 'selected' : '' }>
                                                         Đã đóng</option>
                                                 </select>
-                                                <button type="submit" class="btn btn-primary">Lọc</button>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i data-lucide="filter"></i> Lọc
+                                                </button>
                                             </form>
                                         </div>
 
@@ -205,7 +206,7 @@
                             </div>
 
                             <div class="modal-overlay" id="deleteModal">
-                                <div class="modal">
+                                <div class="modal-content">
                                     <div class="modal-header">
                                         <h3 class="modal-title">Xác nhận xóa</h3>
                                         <button class="modal-close" onclick="closeModal()">&times;</button>

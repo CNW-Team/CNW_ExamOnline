@@ -116,6 +116,57 @@ public class StudentAnswerDAO {
         }
     }
     
+    /**
+     * Khởi tạo câu hỏi cho bài thi từ bảng exam_questions (câu hỏi đã được admin chọn sẵn)
+     * Sử dụng khi đề thi có câu hỏi được chọn thủ công
+     */
+    public void initFromExamQuestions(int resultId, int examId, boolean shuffle) {
+        String sql;
+        if (shuffle) {
+            sql = """
+                INSERT INTO student_answers (result_id, question_id)
+                SELECT ?, eq.question_id
+                FROM exam_questions eq
+                WHERE eq.exam_id = ?
+                ORDER BY RAND()
+            """;
+        } else {
+            sql = """
+                INSERT INTO student_answers (result_id, question_id)
+                SELECT ?, eq.question_id
+                FROM exam_questions eq
+                WHERE eq.exam_id = ?
+                ORDER BY eq.id ASC
+            """;
+        }
+        try (Connection conn = DBContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, resultId);
+            ps.setInt(2, examId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    /**
+     * Kiểm tra xem đề thi có câu hỏi được chọn sẵn trong exam_questions không
+     */
+    public boolean hasExamQuestions(int examId) {
+        String sql = "SELECT COUNT(*) FROM exam_questions WHERE exam_id = ?";
+        try (Connection conn = DBContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, examId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+    
     // Lấy danh sách câu hỏi và đáp án đã chọn (Joined)
     // Trả về List Question kèm theo Answer đã chọn (xử lý ở tầng service/servlet để map vào object)
     // Ở đây ta chỉ lấy danh sách QuestionID theo thứ tự đã insert

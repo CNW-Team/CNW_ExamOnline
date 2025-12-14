@@ -294,7 +294,7 @@ public class ExamDAO {
                 (SELECT COUNT(*) FROM exam_classes WHERE exam_id = e.exam_id) as student_count,
                 (SELECT COUNT(*) FROM results WHERE exam_id = e.exam_id) as attempt_count
             FROM exams e
-            JOIN subjects s ON e.subject_id = s.subject_id
+            LEFT JOIN subjects s ON e.subject_id = s.subject_id
             JOIN exam_classes ec ON e.exam_id = ec.exam_id
             WHERE ec.class_id = ? AND e.status = 'PUBLISHED'
             ORDER BY e.start_time DESC

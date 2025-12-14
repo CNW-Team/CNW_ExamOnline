@@ -154,7 +154,7 @@
                                     <div class="exam-meta">
                                         <span><i data-lucide="star"></i> ${result.score}/${result.totalScore} điểm</span>
                                         <span><i data-lucide="check-circle"></i> ${result.correctAnswers}/${result.totalQuestions} câu đúng</span>
-                                        <span><i data-lucide="calendar"></i> <fmt:formatDate value="${result.submittedAt}" pattern="dd/MM/yyyy HH:mm"/></span>
+                                        <span><i data-lucide="calendar"></i> <fmt:formatDate value="${result.submitTime}" pattern="dd/MM/yyyy HH:mm"/></span>
                                     </div>
                                 </div>
                                 <a href="${pageContext.request.contextPath}/student/result?id=${result.resultId}" class="btn-exam btn-review">

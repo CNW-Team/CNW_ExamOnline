@@ -11,10 +11,12 @@ public class ResultDAO {
     public List<Result> getAllResults() {
         List<Result> list = new ArrayList<>();
         String sql = """
-                    SELECT r.*, e.title as exam_title, u.full_name as student_name,
+                    SELECT r.*, e.title as exam_title, e.pass_score, e.total_points as total_score,
+                        s.subject_name, u.full_name as student_name,
                         u.student_code, c.class_name
                     FROM results r
                     JOIN exams e ON r.exam_id = e.exam_id
+                    LEFT JOIN subjects s ON e.subject_id = s.subject_id
                     JOIN users u ON r.user_id = u.user_id
                     LEFT JOIN classes c ON u.class_id = c.class_id
                     ORDER BY r.created_at DESC
@@ -34,10 +36,12 @@ public class ResultDAO {
     public List<Result> getResultsByExam(int examId) {
         List<Result> list = new ArrayList<>();
         String sql = """
-                    SELECT r.*, e.title as exam_title, u.full_name as student_name,
+                    SELECT r.*, e.title as exam_title, e.pass_score, e.total_points as total_score,
+                        s.subject_name, u.full_name as student_name,
                         u.student_code, c.class_name
                     FROM results r
                     JOIN exams e ON r.exam_id = e.exam_id
+                    LEFT JOIN subjects s ON e.subject_id = s.subject_id
                     JOIN users u ON r.user_id = u.user_id
                     LEFT JOIN classes c ON u.class_id = c.class_id
                     WHERE r.exam_id = ?
@@ -59,10 +63,12 @@ public class ResultDAO {
     public List<Result> getResultsByStudent(int userId) {
         List<Result> list = new ArrayList<>();
         String sql = """
-                    SELECT r.*, e.title as exam_title, u.full_name as student_name,
+                    SELECT r.*, e.title as exam_title, e.pass_score, e.total_points as total_score,
+                        s.subject_name, u.full_name as student_name,
                         u.student_code, c.class_name
                     FROM results r
                     JOIN exams e ON r.exam_id = e.exam_id
+                    LEFT JOIN subjects s ON e.subject_id = s.subject_id
                     JOIN users u ON r.user_id = u.user_id
                     LEFT JOIN classes c ON u.class_id = c.class_id
                     WHERE r.user_id = ?
@@ -84,10 +90,12 @@ public class ResultDAO {
     public List<Result> searchResults(Integer examId, Integer classId, String status) {
         List<Result> list = new ArrayList<>();
         StringBuilder sql = new StringBuilder("""
-                    SELECT r.*, e.title as exam_title, u.full_name as student_name,
+                    SELECT r.*, e.title as exam_title, e.pass_score, e.total_points as total_score,
+                        s.subject_name, u.full_name as student_name,
                         u.student_code, c.class_name
                     FROM results r
                     JOIN exams e ON r.exam_id = e.exam_id
+                    LEFT JOIN subjects s ON e.subject_id = s.subject_id
                     JOIN users u ON r.user_id = u.user_id
                     LEFT JOIN classes c ON u.class_id = c.class_id
                     WHERE 1=1
@@ -125,10 +133,12 @@ public class ResultDAO {
 
     public Result getById(int id) {
         String sql = """
-                    SELECT r.*, e.title as exam_title, u.full_name as student_name,
+                    SELECT r.*, e.title as exam_title, e.pass_score, e.total_points as total_score,
+                        s.subject_name, u.full_name as student_name,
                         u.student_code, c.class_name
                     FROM results r
                     JOIN exams e ON r.exam_id = e.exam_id
+                    LEFT JOIN subjects s ON e.subject_id = s.subject_id
                     JOIN users u ON r.user_id = u.user_id
                     LEFT JOIN classes c ON u.class_id = c.class_id
                     WHERE r.result_id = ?
@@ -334,6 +344,9 @@ public class ResultDAO {
         r.setStudentCode(rs.getString("student_code"));
         try {
             r.setClassName(rs.getString("class_name"));
+            r.setSubjectName(rs.getString("subject_name"));
+            r.setPassScore(rs.getFloat("pass_score"));
+            r.setTotalScore(rs.getFloat("total_score"));
         } catch (Exception e) {
         }
         return r;

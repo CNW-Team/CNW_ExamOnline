@@ -68,13 +68,17 @@
                                         </a>
                                     </div>
 
-                                    <!-- Search & Filter -->
                                     <div class="filter-bar">
                                         <form action="${pageContext.request.contextPath}/admin/subjects" method="get"
-                                            class="search-box">
-                                            <span class="search-icon"><i data-lucide="search"></i></span>
-                                            <input type="text" name="keyword" value="${keyword}" class="form-input"
-                                                placeholder="Tìm theo mã hoặc tên môn học...">
+                                            class="flex gap-3 flex-wrap items-center">
+                                            <div class="search-box flex-1 min-w-[250px]">
+                                                <span class="search-icon"><i data-lucide="search"></i></span>
+                                                <input type="text" name="keyword" value="${keyword}" class="form-input"
+                                                    placeholder="Tìm theo mã hoặc tên môn học...">
+                                            </div>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i data-lucide="search"></i> Tìm kiếm
+                                            </button>
                                         </form>
                                     </div>
 
@@ -179,7 +183,7 @@
 
                         <!-- Delete Confirmation Modal -->
                         <div class="modal-overlay" id="deleteModal">
-                            <div class="modal">
+                            <div class="modal-content">
                                 <div class="modal-header">
                                     <h3 class="modal-title">Xác nhận xóa</h3>
                                     <button class="modal-close" onclick="closeModal()">&times;</button>

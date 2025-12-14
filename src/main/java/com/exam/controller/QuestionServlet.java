@@ -338,9 +338,13 @@ public class QuestionServlet extends HttpServlet {
             return;
         }
 
+        String keyword = request.getParameter("keyword");
+        String level = request.getParameter("level");
+
         try {
             int subjectId = Integer.parseInt(subjectIdStr);
-            List<Question> questions = questionDAO.getQuestionsBySubject(subjectId);
+            // Use searchQuestions to support filtering
+            List<Question> questions = questionDAO.searchQuestions(keyword, subjectId, level, "ACTIVE");
 
             // Convert to JSON using Gson
             com.google.gson.Gson gson = new com.google.gson.Gson();

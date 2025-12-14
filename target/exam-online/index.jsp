@@ -95,10 +95,7 @@
                                class="form-input form-input-with-icon" 
                                placeholder="Nhập mật khẩu"
                                required>
-                        <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral hover:text-primary"
-                                onclick="togglePassword()">
-                            <i data-lucide="eye" id="eyeIcon"></i>
-                        </button>
+
                     </div>
                 </div>
                 
@@ -125,21 +122,9 @@
         </div>
     </div>
     
+
     <script>
         lucide.createIcons();
-        
-        function togglePassword() {
-            const pwd = document.getElementById('password');
-            const icon = document.getElementById('eyeIcon');
-            if (pwd.type === 'password') {
-                pwd.type = 'text';
-                icon.setAttribute('data-lucide', 'eye-off');
-            } else {
-                pwd.type = 'password';
-                icon.setAttribute('data-lucide', 'eye');
-            }
-            lucide.createIcons();
-        }
     </script>
 </body>
 </html>

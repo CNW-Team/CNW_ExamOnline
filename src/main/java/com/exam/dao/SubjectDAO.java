@@ -25,7 +25,7 @@ public class SubjectDAO {
                 s.setSubjectId(rs.getInt("subject_id"));
                 s.setSubjectCode(rs.getString("subject_code"));
                 s.setSubjectName(rs.getString("subject_name"));
-                // description column does not exist
+                //s.setDescription(rs.getString("description")); // Column doesn't exist in DB
                 s.setStatus(rs.getString("status"));
                 list.add(s);
             }
@@ -49,7 +49,7 @@ public class SubjectDAO {
                 s.setSubjectId(rs.getInt("subject_id"));
                 s.setSubjectCode(rs.getString("subject_code"));
                 s.setSubjectName(rs.getString("subject_name"));
-                // description column does not exist
+                // s.setDescription(rs.getString("description")); // Removed - column not in DB
                 s.setStatus(rs.getString("status"));
                 list.add(s);
             }
@@ -73,7 +73,7 @@ public class SubjectDAO {
                     s.setSubjectId(rs.getInt("subject_id"));
                     s.setSubjectCode(rs.getString("subject_code"));
                     s.setSubjectName(rs.getString("subject_name"));
-                    // description column does not exist
+                    // s.setDescription(rs.getString("description")); // Removed
                     s.setStatus(rs.getString("status"));
                     return s;
                 }
@@ -98,7 +98,7 @@ public class SubjectDAO {
                     s.setSubjectId(rs.getInt("subject_id"));
                     s.setSubjectCode(rs.getString("subject_code"));
                     s.setSubjectName(rs.getString("subject_name"));
-                    // description column does not exist
+                    // s.setDescription(rs.getString("description")); // Removed
                     s.setStatus(rs.getString("status"));
                     return s;
                 }
@@ -201,7 +201,7 @@ public class SubjectDAO {
                     s.setSubjectId(rs.getInt("subject_id"));
                     s.setSubjectCode(rs.getString("subject_code"));
                     s.setSubjectName(rs.getString("subject_name"));
-                    // description column does not exist
+                    // s.setDescription(rs.getString("description")); // Removed
                     s.setStatus(rs.getString("status"));
                     list.add(s);
                 }
@@ -234,7 +234,7 @@ public class SubjectDAO {
                 s.setSubjectId(rs.getInt("subject_id"));
                 s.setSubjectCode(rs.getString("subject_code"));
                 s.setSubjectName(rs.getString("subject_name"));
-                // description column does not exist
+                // s.setDescription(rs.getString("description")); // Removed
                 s.setStatus(rs.getString("status"));
                 // Set số lượng câu hỏi (bạn cần đảm bảo class Subject có field questionCount)
                 s.setQuestionCount(rs.getInt("q_count")); 

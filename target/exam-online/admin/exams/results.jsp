@@ -211,11 +211,7 @@
                                                                                     pattern="dd/MM/yyyy HH:mm" />
                                                                             </td>
                                                                             <td>
-                                                                                <a href="${pageContext.request.contextPath}/admin/results?action=detail&id=${r.resultId}"
-                                                                                    class="btn btn-sm btn-ghost text-primary"
-                                                                                    title="Xem chi tiết">
-                                                                                    <i data-lucide="eye"></i>
-                                                                                </a>
+                                                                                <span class="text-muted text-sm">--</span>
                                                                             </td>
                                                                         </tr>
                                                                     </c:forEach>

@@ -56,14 +56,15 @@
                     </div>
                 </div>
 
-                <!-- Search -->
                 <div class="filter-bar">
-                    <form action="${pageContext.request.contextPath}/admin/classes" method="get" class="flex gap-3 items-center">
-                        <div class="search-box">
+                    <form action="${pageContext.request.contextPath}/admin/classes" method="get" class="flex gap-3 items-center flex-wrap">
+                        <div class="search-box flex-1 min-w-[250px]">
                             <span class="search-icon"><i data-lucide="search"></i></span>
                             <input type="text" name="keyword" value="${keyword}" class="form-input" placeholder="Tìm mã lớp, tên lớp, khoa...">
                         </div>
-                        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i data-lucide="search"></i> Tìm kiếm
+                        </button>
                     </form>
                 </div>
 

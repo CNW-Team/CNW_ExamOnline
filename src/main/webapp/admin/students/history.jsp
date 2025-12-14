@@ -151,13 +151,7 @@
                                                                                     pattern="dd/MM/yyyy HH:mm" />
                                                                             </td>
                                                                             <td>
-                                                                                <div class="flex items-center gap-1">
-                                                                                    <a href="${pageContext.request.contextPath}/admin/results?action=detail&id=${r.resultId}"
-                                                                                        class="btn btn-sm btn-ghost text-primary"
-                                                                                        title="Xem chi tiết bài làm">
-                                                                                        <i
-                                                                                            data-lucide="file-search"></i>
-                                                                                    </a>
+                                                                                <span class="text-muted text-sm">--</span>
                                                                                     <a href="${pageContext.request.contextPath}/admin/exams?action=view&id=${r.examId}"
                                                                                         class="btn btn-sm btn-ghost"
                                                                                         title="Xem đề thi">

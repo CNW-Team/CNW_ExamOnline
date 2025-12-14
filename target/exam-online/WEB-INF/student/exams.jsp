@@ -312,15 +312,23 @@
                                                     </div>
                                                 </div>
 
+                                                <c:set var="attempts" value="${examAttempts[exam.examId]}" />
                                                 <c:choose>
+                                                    <c:when test="${attempts >= exam.maxAttempts}">
+                                                        <span class="btn-exam btn-disabled"
+                                                            style="background: #22c55e;">Đã hoàn thành</span>
+                                                    </c:when>
                                                     <c:when test="${exam.examStatus == 'OPEN'}">
                                                         <a href="${pageContext.request.contextPath}/student/exam/start?id=${exam.examId}"
                                                             class="btn-exam btn-start">
                                                             Vào thi ngay
                                                         </a>
                                                     </c:when>
-                                                    <c:otherwise>
+                                                    <c:when test="${exam.examStatus == 'UPCOMING'}">
                                                         <span class="btn-exam btn-disabled">Chưa đến giờ</span>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <span class="btn-exam btn-disabled">Đã đóng</span>
                                                     </c:otherwise>
                                                 </c:choose>
                                             </div>
